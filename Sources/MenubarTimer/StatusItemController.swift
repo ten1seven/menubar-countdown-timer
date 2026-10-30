@@ -36,6 +36,9 @@ final class StatusItemController: NSObject {
         capture.onDragEnded = { [weak self] distance in
             self?.dragEnded(distance: distance)
         }
+        capture.onDragCancelled = { [weak self] in
+            self?.overlay.hide()
+        }
         button.addSubview(capture)
 
         popover.behavior = .transient

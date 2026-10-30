@@ -7,7 +7,7 @@ A small macOS menu bar countdown timer inspired by [Gestimer](https://maddin.io/
 - **Drag the menu bar icon down** to set a timer. The farther you drag, the longer the timer.
   Steps get coarser as you go: 1 min steps up to 15 min, 5 min steps to 1 h, 15 min steps to 3 h, then 30 min and 1 h steps up to 24 h.
 - **Hold ⌥ while dragging** for fine steps (15 s steps up to 5 min).
-- **Drag back above the menu bar** and release to cancel.
+- **Press Esc** while dragging, or **drag back above the menu bar** and release, to cancel.
 - **Release** to start the timer. A popover opens so you can type a title.
 - **Click the icon** to see running timers, rename them, add 5 minutes, or cancel.
 - The **…** menu in the popover has Cancel All, Launch at Login, and Quit.
@@ -18,7 +18,7 @@ A small macOS menu bar countdown timer inspired by [Gestimer](https://maddin.io/
 
 ## How the drag gesture works
 
-On recent macOS the menu bar is owned by a system process. When you press a status item, the app only receives a synthesized `mouseDown`/`mouseUp` pair at press time and never gets drag, release, or right-click events. `DragCaptureView` therefore polls `NSEvent.mouseLocation` and `NSEvent.pressedMouseButtons` (global hardware state, no permission needed) at 60 Hz until the physical button is released, then decides between a click and a drag.
+On recent macOS the menu bar is owned by a system process. When you press a status item, the app only receives a synthesized `mouseDown`/`mouseUp` pair at press time and never gets drag, release, or right-click events. `DragCaptureView` therefore polls `NSEvent.mouseLocation` and `NSEvent.pressedMouseButtons` (global hardware state, no permission needed) at 60 Hz until the physical button is released, then decides between a click and a drag. Escape is detected the same way, via `CGEventSource.keyState`.
 
 ## Build and run
 

@@ -18,6 +18,8 @@ final class DragCaptureView: NSView {
     var onDragChanged: ((CGFloat, NSPoint) -> Void)?
     /// Called when the mouse is released after a drag with the final vertical distance.
     var onDragEnded: ((CGFloat) -> Void)?
+    /// Called when the user presses Escape mid-drag. No timer is created.
+    var onDragCancelled: (() -> Void)?
 
     private let dragThreshold: CGFloat = 4
     private let pollInterval: TimeInterval = 1.0 / 60.0
@@ -25,10 +27,19 @@ final class DragCaptureView: NSView {
     private var pollTimer: Timer?
     private var start: NSPoint = .zero
     private var isDragging = false
+    private var isCancelled = false
     private var distance: CGFloat = 0
+
+    private let escapeKeyCode: CGKeyCode = 53
 
     private var isLeftButtonDown: Bool {
         NSEvent.pressedMouseButtons & 1 != 0
+    }
+
+    /// Key events never reach the app during the drag (it isn't the active
+    /// app), but the key's physical state can be read without permission.
+    private var isEscapeDown: Bool {
+        CGEventSource.keyState(.combinedSessionState, key: escapeKeyCode)
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -58,6 +69,7 @@ final class DragCaptureView: NSView {
         pollTimer?.invalidate()
         start = location
         isDragging = false
+        isCancelled = false
         distance = 0
 
         let timer = Timer(timeInterval: pollInterval, repeats: true) { [weak self] _ in
@@ -75,15 +87,23 @@ final class DragCaptureView: NSView {
             log.debug("drag started")
         }
 
+        if isDragging, !isCancelled, isEscapeDown {
+            isCancelled = true
+            log.debug("drag cancelled with Escape")
+            onDragCancelled?()
+        }
+
         if isLeftButtonDown {
-            if isDragging { onDragChanged?(distance, location) }
+            if isDragging, !isCancelled { onDragChanged?(distance, location) }
             return
         }
 
         pollTimer?.invalidate()
         pollTimer = nil
-        log.debug("released dragging=\(self.isDragging) distance=\(self.distance)")
-        if isDragging {
+        log.debug("released dragging=\(self.isDragging) cancelled=\(self.isCancelled) distance=\(self.distance)")
+        if isCancelled {
+            return
+        } else if isDragging {
             onDragEnded?(distance)
         } else {
             onClick?()
