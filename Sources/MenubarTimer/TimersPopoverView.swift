@@ -227,8 +227,10 @@ private struct TimerRow: View {
     }
 }
 
-/// Circular progress indicator that fills clockwise from 12 o'clock.
+/// Countdown ring: full at the start, drains clockwise from 12 o'clock
+/// so the remaining arc shows how much time is left.
 private struct ProgressRing: View {
+    /// Elapsed fraction, 0...1.
     let progress: Double
     let lineWidth: CGFloat
 
@@ -237,7 +239,7 @@ private struct ProgressRing: View {
             Circle()
                 .stroke(.quaternary, lineWidth: lineWidth)
             Circle()
-                .trim(from: 0, to: progress)
+                .trim(from: 0, to: 1 - progress)
                 .stroke(
                     Color.accentColor,
                     style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
