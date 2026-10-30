@@ -117,8 +117,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         let duration = DurationScale.duration(forDistance: distance, fine: useFineSteps)
         log.debug("dragEnded distance=\(distance) duration=\(duration)")
         guard duration > 0 else { return }
-        let timer = store.add(duration: duration)
-        showPopover(focusing: timer.id)
+        store.add(duration: duration)
+        showPopover()
     }
 
     // MARK: - Popover
@@ -127,7 +127,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         if popover.isShown {
             closePopover()
         } else {
-            showPopover(focusing: nil)
+            showPopover()
         }
     }
 
@@ -135,9 +135,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popover.performClose(nil)
     }
 
-    private func showPopover(focusing id: UUID?) {
+    private func showPopover() {
         guard let button = statusItem.button else { return }
-        let view = TimersPopoverView(store: store, focusID: id) {
+        let view = TimersPopoverView(store: store) {
             NSApp.terminate(nil)
         }
         popover.contentViewController = NSHostingController(rootView: view)

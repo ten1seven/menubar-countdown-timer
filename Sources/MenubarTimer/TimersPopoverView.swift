@@ -3,17 +3,14 @@ import SwiftUI
 
 struct TimersPopoverView: View {
     @ObservedObject var store: TimerStore
-    var focusID: UUID?
     var onQuit: () -> Void
 
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
 
-    @FocusState private var focusedTimer: UUID?
-
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let next = store.nextTimer {
-                HeroTimer(store: store, timer: next, focused: $focusedTimer)
+                HeroTimer(store: store, timer: next)
 
                 let others = store.timers.filter { $0.id != next.id }
                 if !others.isEmpty {
@@ -27,7 +24,7 @@ struct TimersPopoverView: View {
                             .padding(.top, 10)
                             .padding(.bottom, 2)
                         ForEach(others) { timer in
-                            TimerRow(store: store, timer: timer, focused: $focusedTimer)
+                            TimerRow(store: store, timer: timer)
                         }
                     }
                     .padding(.bottom, 6)
@@ -72,7 +69,6 @@ struct TimersPopoverView: View {
             .padding(.vertical, 8)
         }
         .frame(width: 340)
-        .onAppear { focusedTimer = focusID }
     }
 
     /// Opens System Settings → Notifications so the alert style can be set to
@@ -116,14 +112,6 @@ struct TimersPopoverView: View {
 private struct HeroTimer: View {
     @ObservedObject var store: TimerStore
     let timer: CountdownTimer
-    var focused: FocusState<UUID?>.Binding
-
-    private var titleBinding: Binding<String> {
-        Binding(
-            get: { timer.title },
-            set: { store.setTitle(timer.id, $0) }
-        )
-    }
 
     var body: some View {
         let remaining = timer.remaining(at: store.now)
@@ -140,10 +128,9 @@ private struct HeroTimer: View {
                 }
 
             VStack(alignment: .leading, spacing: 5) {
-                TextField("Untitled timer", text: titleBinding)
-                    .textFieldStyle(.plain)
-                    .font(.title3.weight(.semibold))
-                    .focused(focused, equals: timer.id)
+                EditableTitle(title: timer.title, font: .title3.weight(.semibold)) {
+                    store.setTitle(timer.id, $0)
+                }
 
                 Label(
                     "Ends \(formatClockTime(timer.endDate))",
@@ -182,14 +169,6 @@ private struct HeroTimer: View {
 private struct TimerRow: View {
     @ObservedObject var store: TimerStore
     let timer: CountdownTimer
-    var focused: FocusState<UUID?>.Binding
-
-    private var titleBinding: Binding<String> {
-        Binding(
-            get: { timer.title },
-            set: { store.setTitle(timer.id, $0) }
-        )
-    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -197,10 +176,9 @@ private struct TimerRow: View {
                 .frame(width: 22, height: 22)
 
             VStack(alignment: .leading, spacing: 1) {
-                TextField("Untitled timer", text: titleBinding)
-                    .textFieldStyle(.plain)
-                    .font(.body.weight(.medium))
-                    .focused(focused, equals: timer.id)
+                EditableTitle(title: timer.title, font: .body.weight(.medium)) {
+                    store.setTitle(timer.id, $0)
+                }
                 Text("Ends \(formatClockTime(timer.endDate))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -248,5 +226,64 @@ private struct ProgressRing: View {
                 .animation(.linear(duration: 1), value: progress)
         }
         .padding(lineWidth / 2)
+    }
+}
+
+/// Shows the title as plain text (or a placeholder) and only becomes a text
+/// field when clicked, so opening the popover never puts a cursor or a
+/// selection in it. Return or clicking away commits; Esc reverts.
+private struct EditableTitle: View {
+    let title: String
+    let font: Font
+    let onCommit: (String) -> Void
+
+    @State private var isEditing = false
+    @State private var draft = ""
+    @State private var isHovering = false
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        if isEditing {
+            TextField("Untitled timer", text: $draft)
+                .textFieldStyle(.plain)
+                .font(font)
+                .focused($isFocused)
+                .onSubmit(finish)
+                .onExitCommand {
+                    draft = title
+                    finish()
+                }
+                .onChange(of: isFocused) { _, focused in
+                    if !focused { finish() }
+                }
+                .onAppear { isFocused = true }
+        } else {
+            Text(title.isEmpty ? "Add a title" : title)
+                .font(font)
+                .foregroundStyle(title.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .padding(.horizontal, 4)
+                .padding(.vertical, 1)
+                .background(
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(.quaternary.opacity(isHovering ? 0.6 : 0))
+                )
+                .padding(.horizontal, -4)
+                .padding(.vertical, -1)
+                .contentShape(Rectangle())
+                .onHover { isHovering = $0 }
+                .onTapGesture {
+                    draft = title
+                    isEditing = true
+                }
+                .help("Click to rename")
+        }
+    }
+
+    private func finish() {
+        guard isEditing else { return }
+        isEditing = false
+        onCommit(draft.trimmingCharacters(in: .whitespaces))
     }
 }
