@@ -22,7 +22,11 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         super.init()
 
         guard let button = statusItem.button else { return }
-        button.image = NSImage(systemSymbolName: "hourglass", accessibilityDescription: "Timer")
+        // The hourglass glyph is narrow, so at the default size it looks
+        // smaller than neighboring menu bar icons; render it a bit larger.
+        let symbolConfig = NSImage.SymbolConfiguration(pointSize: 17, weight: .medium)
+        button.image = NSImage(systemSymbolName: "hourglass", accessibilityDescription: "Timer")?
+            .withSymbolConfiguration(symbolConfig)
         button.image?.isTemplate = true
         button.imagePosition = .imageLeading
         button.toolTip = "Click for timers · Drag down to start one"
