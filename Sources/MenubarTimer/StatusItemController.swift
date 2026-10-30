@@ -7,12 +7,14 @@ private let log = Logger(subsystem: "com.jeremyfields.MenubarTimer", category: "
 
 /// The menu bar item: handles the drag gesture, shows the countdown in the
 /// menu bar, and presents the timers popover and context menu.
-final class StatusItemController: NSObject {
+final class StatusItemController: NSObject, NSPopoverDelegate {
     private let statusItem: NSStatusItem
     private let store: TimerStore
     private let overlay = DragOverlayPanel()
     private let popover = NSPopover()
     private var cancellables = Set<AnyCancellable>()
+    private var outsideClickMonitor: Any?
+    private var deactivationObserver: NSObjectProtocol?
 
     init(store: TimerStore) {
         self.store = store
@@ -43,6 +45,7 @@ final class StatusItemController: NSObject {
 
         popover.behavior = .transient
         popover.animates = true
+        popover.delegate = self
 
         store.$now
             .sink { [weak self] _ in self?.refreshTitle() }
@@ -116,10 +119,14 @@ final class StatusItemController: NSObject {
 
     private func togglePopover() {
         if popover.isShown {
-            popover.performClose(nil)
+            closePopover()
         } else {
             showPopover(focusing: nil)
         }
+    }
+
+    private func closePopover() {
+        popover.performClose(nil)
     }
 
     private func showPopover(focusing id: UUID?) {
@@ -130,6 +137,40 @@ final class StatusItemController: NSObject {
         popover.contentViewController = NSHostingController(rootView: view)
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        startWatchingForDismissal()
+    }
+
+    // The transient behavior alone isn't reliable once a menu inside the
+    // popover has opened another app (e.g. System Settings): the popover then
+    // stays up until the status item is clicked. So also close it when the app
+    // deactivates or the user clicks anywhere outside it.
+    private func startWatchingForDismissal() {
+        stopWatchingForDismissal()
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            self?.closePopover()
+        }
+        deactivationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.closePopover()
+        }
+    }
+
+    private func stopWatchingForDismissal() {
+        if let outsideClickMonitor {
+            NSEvent.removeMonitor(outsideClickMonitor)
+            self.outsideClickMonitor = nil
+        }
+        if let deactivationObserver {
+            NotificationCenter.default.removeObserver(deactivationObserver)
+            self.deactivationObserver = nil
+        }
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        stopWatchingForDismissal()
     }
 
     // MARK: - Context menu
