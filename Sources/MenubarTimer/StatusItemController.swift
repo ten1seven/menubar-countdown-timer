@@ -98,16 +98,18 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
         let duration = DurationScale.duration(forDistance: distance, fine: useFineSteps)
         let label: String
+        var detail = ""
         if distance <= 0 {
             label = "Release to cancel"
         } else if duration == 0 {
             label = "Drag down…"
         } else {
             label = formatDuration(duration)
+            detail = "Ends \(formatClockTime(Date().addingTimeInterval(duration)))"
         }
 
         log.debug("dragChanged distance=\(distance) duration=\(duration) label=\(label)")
-        overlay.update(anchor: anchor, cursor: location, label: label, isActive: duration > 0, on: screen)
+        overlay.update(anchor: anchor, cursor: location, label: label, detail: detail, isActive: duration > 0, on: screen)
     }
 
     private func dragEnded(distance: CGFloat) {

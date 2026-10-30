@@ -23,3 +23,9 @@ func formatDuration(_ seconds: TimeInterval) -> String {
     if s > 0 && h == 0 { parts.append("\(s) s") }
     return parts.isEmpty ? "0 s" : parts.joined(separator: " ")
 }
+
+/// "3:45 PM" (or "15:45" under a 24-hour locale) — used in the drag bubble
+/// to show when a timer would go off.
+func formatClockTime(_ date: Date) -> String {
+    date.formatted(date: .omitted, time: .shortened)
+}

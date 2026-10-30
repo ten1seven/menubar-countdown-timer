@@ -5,6 +5,7 @@ final class DragOverlayState: ObservableObject {
     @Published var anchor: CGPoint = .zero
     @Published var cursor: CGPoint = .zero
     @Published var label: String = ""
+    @Published var detail: String = ""
     @Published var isActive = false
 }
 
@@ -33,7 +34,7 @@ final class DragOverlayPanel: NSPanel {
         contentView = hosting
     }
 
-    func update(anchor: NSPoint, cursor: NSPoint, label: String, isActive: Bool, on screen: NSScreen) {
+    func update(anchor: NSPoint, cursor: NSPoint, label: String, detail: String = "", isActive: Bool, on screen: NSScreen) {
         if frame != screen.frame {
             setFrame(screen.frame, display: false)
         }
@@ -44,6 +45,7 @@ final class DragOverlayPanel: NSPanel {
         state.anchor = convert(anchor)
         state.cursor = convert(cursor)
         state.label = label
+        state.detail = detail
         state.isActive = isActive
 
         if !isVisible { orderFrontRegardless() }
@@ -73,17 +75,25 @@ private struct DragOverlayView: View {
                 .frame(width: 7, height: 7)
                 .position(state.anchor)
 
-            Text(state.label)
-                .font(.system(size: 20, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(state.isActive ? Color.primary : Color.secondary)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 9)
-                .background(Capsule().fill(.regularMaterial))
-                .overlay(Capsule().strokeBorder(.quaternary, lineWidth: 1))
-                .shadow(color: .black.opacity(0.18), radius: 10, y: 3)
-                .fixedSize()
-                .position(x: state.cursor.x, y: state.cursor.y + 34)
+            VStack(spacing: 2) {
+                Text(state.label)
+                    .font(.system(size: 20, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(state.isActive ? Color.primary : Color.secondary)
+                if !state.detail.isEmpty {
+                    Text(state.detail)
+                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 9)
+            .background(Capsule().fill(.regularMaterial))
+            .overlay(Capsule().strokeBorder(.quaternary, lineWidth: 1))
+            .shadow(color: .black.opacity(0.18), radius: 10, y: 3)
+            .fixedSize()
+            .position(x: state.cursor.x, y: state.cursor.y + 38)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .ignoresSafeArea()
