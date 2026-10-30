@@ -20,7 +20,7 @@ final class StatusItemController: NSObject {
         super.init()
 
         guard let button = statusItem.button else { return }
-        button.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "Timer")
+        button.image = NSImage(systemSymbolName: "hourglass", accessibilityDescription: "Timer")
         button.image?.isTemplate = true
         button.imagePosition = .imageLeading
         button.toolTip = "Click for timers · Drag down to start one"
