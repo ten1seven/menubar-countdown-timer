@@ -69,6 +69,16 @@ struct TimersPopoverView: View {
             .padding(.vertical, 8)
         }
         .frame(width: 340)
+        // Clicking anywhere that isn't a control ends an in-progress rename.
+        .contentShape(Rectangle())
+        .onTapGesture(perform: endEditing)
+    }
+
+    /// Resigns the field editor so an EditableTitle loses focus and commits.
+    private func endEditing() {
+        for window in NSApp.windows where window.firstResponder is NSTextView {
+            window.makeFirstResponder(nil)
+        }
     }
 
     /// Opens System Settings → Notifications so the alert style can be set to
