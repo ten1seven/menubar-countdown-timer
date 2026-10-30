@@ -25,11 +25,14 @@ On recent macOS the menu bar is owned by a system process. When you press a stat
 Requires Xcode 15+ (macOS 14+).
 
 ```bash
-./build-app.sh
-open build/MenubarTimer.app
+./build-app.sh --install
 ```
 
-The script wraps the SwiftPM release binary in a `.app` bundle. The bundle is what makes notifications and Launch at Login work; `swift run` alone starts the app but falls back to an alert dialog when timers finish.
+This builds the SwiftPM release binary, wraps it in `build/MenubarTimer.app`, signs it, copies it to `/Applications`, and launches it. Without `--install` it only builds `build/MenubarTimer.app`.
+
+Signing uses the first "Developer ID Application" certificate in your keychain (hardened runtime, timestamped), or `$CODESIGN_IDENTITY` if set, and falls back to an ad-hoc signature otherwise. Any of these is fine for running on your own Mac. Sharing the app with others would additionally need notarization (`xcrun notarytool`).
+
+The bundle is what makes notifications and Launch at Login work; `swift run` alone starts the app but falls back to an alert dialog when timers finish.
 
 ## Project layout
 
@@ -49,5 +52,5 @@ Sources/MenubarTimer/
   Formatting.swift           Time formatting helpers
 Resources/Info.plist         Bundle metadata (LSUIElement = true)
 Resources/AppIcon.icns       App icon (regenerate with Resources/AppIcon/MakeIcon.swift)
-build-app.sh                 Builds build/MenubarTimer.app
+build-app.sh                 Builds and signs build/MenubarTimer.app (--install copies to /Applications)
 ```
