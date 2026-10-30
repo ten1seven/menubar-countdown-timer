@@ -48,5 +48,6 @@ Sources/MenubarTimer/
   LaunchAtLogin.swift        SMAppService wrapper
   Formatting.swift           Time formatting helpers
 Resources/Info.plist         Bundle metadata (LSUIElement = true)
+Resources/AppIcon.icns       App icon (regenerate with Resources/AppIcon/MakeIcon.swift)
 build-app.sh                 Builds build/MenubarTimer.app
 ```
