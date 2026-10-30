@@ -51,13 +51,6 @@ final class TimerStore: ObservableObject {
         save()
     }
 
-    func extend(_ id: UUID, by seconds: TimeInterval) {
-        guard let index = timers.firstIndex(where: { $0.id == id }) else { return }
-        timers[index].endDate.addTimeInterval(seconds)
-        timers[index].duration += seconds
-        sortAndSave()
-    }
-
     // MARK: - Private
 
     private func handleTick() {

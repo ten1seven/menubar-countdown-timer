@@ -119,15 +119,6 @@ private struct TimerRow: View {
                     .foregroundStyle(.secondary)
 
                 Button {
-                    store.extend(timer.id, by: 5 * 60)
-                } label: {
-                    Image(systemName: "plus.circle")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("Add 5 minutes")
-
-                Button {
                     store.cancel(timer.id)
                 } label: {
                     Image(systemName: "xmark.circle.fill")

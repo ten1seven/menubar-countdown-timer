@@ -9,7 +9,7 @@ A small macOS menu bar countdown timer inspired by [Gestimer](https://maddin.io/
 - **Hold ⌥ while dragging** for fine steps (15 s steps up to 5 min).
 - **Press Esc** while dragging, or **drag back above the menu bar** and release, to cancel.
 - **Release** to start the timer. A popover opens so you can type a title.
-- **Click the icon** to see running timers, rename them, add 5 minutes, or cancel.
+- **Click the icon** to see running timers, rename them, or cancel.
 - The **…** menu in the popover has Cancel All, Launch at Login, and Quit.
 - The soonest timer's remaining time shows in the menu bar (with `+N` when more are running).
 - When a timer ends you get a sound and a system notification with an "Add 5 Minutes" action.
