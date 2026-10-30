@@ -12,7 +12,8 @@ A small macOS menu bar countdown timer inspired by [Gestimer](https://maddin.io/
 - **Click the icon** to see running timers, rename them, add 5 minutes, or cancel.
 - The **…** menu in the popover has Cancel All, Launch at Login, and Quit.
 - The soonest timer's remaining time shows in the menu bar (with `+N` when more are running).
-- When a timer ends you get a sound, a floating card that stays on screen until you dismiss it (with an "Add 5 Minutes" button), and a system notification so it's in Notification Center too.
+- When a timer ends you get a sound and a system notification with an "Add 5 Minutes" action.
+  macOS shows notifications as self-dismissing banners by default. To make them stay until dismissed, open System Settings → Notifications → Menubar Timer and set the alert style to **Alerts** (the **…** menu in the popover has a shortcut to that pane).
 - Running timers survive a relaunch.
 
 ## How the drag gesture works
@@ -43,8 +44,7 @@ Sources/MenubarTimer/
   TimerStore.swift           Timer list, 1 s tick, persistence
   CountdownTimer.swift       Timer model
   TimersPopoverView.swift    SwiftUI popover listing timers
-  NotificationManager.swift  UNUserNotificationCenter wrapper
-  TimerDonePanel.swift       Persistent floating "Time's up" cards
+  NotificationManager.swift  UNUserNotificationCenter + fallback alert
   LaunchAtLogin.swift        SMAppService wrapper
   Formatting.swift           Time formatting helpers
 Resources/Info.plist         Bundle metadata (LSUIElement = true)

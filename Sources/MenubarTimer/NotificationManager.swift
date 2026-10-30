@@ -1,9 +1,8 @@
 import AppKit
 import UserNotifications
 
-/// Posts a system notification (with an "Add 5 Minutes" action) when a timer
-/// ends, so it also shows up in Notification Center. The persistent on-screen
-/// card is handled by `TimerDonePanelController`.
+/// Posts a notification (with an "Add 5 Minutes" action) when a timer ends.
+/// Falls back to an alert when notifications are unavailable or denied.
 final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationManager()
 
@@ -38,8 +37,21 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     func timerFinished(_ timer: CountdownTimer) {
         NSSound(named: "Glass")?.play()
 
-        guard isAvailable else { return }
-        post(for: timer)
+        guard isAvailable else {
+            showFallbackAlert(for: timer)
+            return
+        }
+
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            DispatchQueue.main.async {
+                switch settings.authorizationStatus {
+                case .authorized, .provisional:
+                    self.post(for: timer)
+                default:
+                    self.showFallbackAlert(for: timer)
+                }
+            }
+        }
     }
 
     // MARK: - Private
@@ -61,6 +73,17 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         UNUserNotificationCenter.current().add(request)
     }
 
+    private func showFallbackAlert(for timer: CountdownTimer) {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = timer.title.isEmpty ? "Time's up" : timer.title
+        alert.informativeText = "Your \(formatDuration(timer.duration)) timer is done."
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Add 5 Minutes")
+        if alert.runModal() == .alertSecondButtonReturn {
+            onSnooze?(timer.title, snoozeSeconds)
+        }
+    }
 
     // MARK: - UNUserNotificationCenterDelegate
 

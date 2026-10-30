@@ -9,13 +9,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         store.onFire = { timer in
             NotificationManager.shared.timerFinished(timer)
-            TimerDonePanelController.shared.show(for: timer)
         }
-        let snooze: (String, TimeInterval) -> Void = { [weak self] title, seconds in
+        NotificationManager.shared.onSnooze = { [weak self] title, seconds in
             _ = self?.store.add(duration: seconds, title: title)
         }
-        NotificationManager.shared.onSnooze = snooze
-        TimerDonePanelController.shared.onSnooze = snooze
         NotificationManager.shared.setup()
 
         statusController = StatusItemController(store: store)
