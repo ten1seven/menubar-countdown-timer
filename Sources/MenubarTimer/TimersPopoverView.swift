@@ -12,16 +12,28 @@ struct TimersPopoverView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if store.timers.isEmpty {
-                emptyState
-            } else {
-                ForEach(store.timers) { timer in
-                    TimerRow(store: store, timer: timer, focused: $focusedTimer)
-                    if timer.id != store.timers.last?.id {
-                        Divider().padding(.leading, 12)
+            if let next = store.nextTimer {
+                HeroTimer(store: store, timer: next, focused: $focusedTimer)
+
+                let others = store.timers.filter { $0.id != next.id }
+                if !others.isEmpty {
+                    Divider()
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Up next")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .textCase(.uppercase)
+                            .padding(.horizontal, 16)
+                            .padding(.top, 10)
+                            .padding(.bottom, 2)
+                        ForEach(others) { timer in
+                            TimerRow(store: store, timer: timer, focused: $focusedTimer)
+                        }
                     }
+                    .padding(.bottom, 6)
                 }
-                .padding(.vertical, 4)
+            } else {
+                emptyState
             }
 
             Divider()
@@ -56,10 +68,10 @@ struct TimersPopoverView: View {
                 .fixedSize()
                 .help("More")
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 16)
             .padding(.vertical, 8)
         }
-        .frame(width: 320)
+        .frame(width: 340)
         .onAppear { focusedTimer = focusID }
     }
 
@@ -76,21 +88,97 @@ struct TimersPopoverView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "arrow.down.to.line")
-                .font(.system(size: 26, weight: .light))
-                .foregroundStyle(.secondary)
-            Text("Drag the menu bar icon down to set a timer")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+        VStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(.quaternary.opacity(0.5))
+                    .frame(width: 60, height: 60)
+                Image(systemName: "hourglass")
+                    .font(.system(size: 26, weight: .medium))
+                    .foregroundStyle(.secondary)
+            }
+            VStack(spacing: 4) {
+                Text("No timers running")
+                    .font(.headline)
+                Text("Drag the hourglass in the menu bar down to start one.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 24)
-        .padding(.horizontal, 16)
+        .padding(.vertical, 28)
+        .padding(.horizontal, 24)
     }
 }
 
+/// The soonest timer, shown large with a progress ring around the countdown.
+private struct HeroTimer: View {
+    @ObservedObject var store: TimerStore
+    let timer: CountdownTimer
+    var focused: FocusState<UUID?>.Binding
+
+    private var titleBinding: Binding<String> {
+        Binding(
+            get: { timer.title },
+            set: { store.setTitle(timer.id, $0) }
+        )
+    }
+
+    var body: some View {
+        let remaining = timer.remaining(at: store.now)
+        HStack(alignment: .center, spacing: 18) {
+            ProgressRing(progress: timer.progress(at: store.now), lineWidth: 8)
+                .frame(width: 108, height: 108)
+                .overlay {
+                    Text(formatCountdown(remaining))
+                        .font(.system(size: remaining >= 3600 ? 20 : 26, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 14)
+                }
+
+            VStack(alignment: .leading, spacing: 5) {
+                TextField("Untitled timer", text: titleBinding)
+                    .textFieldStyle(.plain)
+                    .font(.title3.weight(.semibold))
+                    .focused(focused, equals: timer.id)
+
+                Label(
+                    "Ends \(formatClockTime(timer.endDate))",
+                    systemImage: "bell"
+                )
+                .font(.callout)
+                .foregroundStyle(.secondary)
+
+                Label(
+                    "\(formatDuration(timer.duration)) timer",
+                    systemImage: "hourglass"
+                )
+                .font(.callout)
+                .foregroundStyle(.tertiary)
+
+                Button("Cancel") { store.cancel(timer.id) }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .padding(.top, 6)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 18)
+        .background(
+            LinearGradient(
+                colors: [Color.accentColor.opacity(0.10), Color.accentColor.opacity(0.02)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+    }
+}
+
+/// A secondary timer: small ring, title, end time, countdown, cancel.
 private struct TimerRow: View {
     @ObservedObject var store: TimerStore
     let timer: CountdownTimer
@@ -104,35 +192,59 @@ private struct TimerRow: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
+        HStack(spacing: 12) {
+            ProgressRing(progress: timer.progress(at: store.now), lineWidth: 3)
+                .frame(width: 22, height: 22)
+
+            VStack(alignment: .leading, spacing: 1) {
                 TextField("Untitled timer", text: titleBinding)
                     .textFieldStyle(.plain)
                     .font(.body.weight(.medium))
                     .focused(focused, equals: timer.id)
-
-                Spacer(minLength: 4)
-
-                Text(formatCountdown(timer.remaining(at: store.now)))
-                    .font(.system(.body, design: .rounded))
-                    .monospacedDigit()
+                Text("Ends \(formatClockTime(timer.endDate))")
+                    .font(.caption)
                     .foregroundStyle(.secondary)
-
-                Button {
-                    store.cancel(timer.id)
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("Cancel timer")
             }
 
-            ProgressView(value: timer.progress(at: store.now))
-                .progressViewStyle(.linear)
-                .controlSize(.small)
+            Spacer(minLength: 4)
+
+            Text(formatCountdown(timer.remaining(at: store.now)))
+                .font(.system(.body, design: .rounded).weight(.medium))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+
+            Button {
+                store.cancel(timer.id)
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.tertiary)
+            .help("Cancel timer")
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 7)
+    }
+}
+
+/// Circular progress indicator that fills clockwise from 12 o'clock.
+private struct ProgressRing: View {
+    let progress: Double
+    let lineWidth: CGFloat
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(.quaternary, lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: progress)
+                .stroke(
+                    Color.accentColor,
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+                .animation(.linear(duration: 1), value: progress)
+        }
+        .padding(lineWidth / 2)
     }
 }
