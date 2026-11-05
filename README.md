@@ -30,7 +30,15 @@ Requires Xcode 15+ (macOS 14+).
 
 This builds the SwiftPM release binary, wraps it in `build/MenubarTimer.app`, signs it, copies it to `/Applications`, and launches it. Without `--install` it only builds `build/MenubarTimer.app`.
 
-Signing uses the first "Developer ID Application" certificate in your keychain (hardened runtime, timestamped), or `$CODESIGN_IDENTITY` if set, and falls back to an ad-hoc signature otherwise. Any of these is fine for running on your own Mac. Sharing the app with others would additionally need notarization (`xcrun notarytool`).
+Signing uses the first "Developer ID Application" certificate in your keychain (hardened runtime, timestamped), or `$CODESIGN_IDENTITY` if set, and falls back to an ad-hoc signature otherwise. Any of these is fine for running the app on your own Mac. Sharing it with others needs notarization. It also appears to be what macOS 26 and later require before showing an app's icon in Notification Center and System Settings → Notifications: every unnotarized app on the development Mac gets a blank placeholder there, even though Finder and the permission prompt render the icon fine.
+
+To notarize, store a credential once (it prompts for an app-specific password from appleid.apple.com):
+
+```bash
+xcrun notarytool store-credentials "MenubarTimer" --apple-id you@example.com --team-id 7G49Y875S8
+```
+
+then build with `./build-app.sh --notarize --install`. The profile name can be changed with `$NOTARY_PROFILE`.
 
 The bundle is what makes notifications and Launch at Login work; `swift run` alone starts the app but falls back to an alert dialog when timers finish.
 
