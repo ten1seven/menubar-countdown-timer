@@ -1,17 +1,8 @@
 #!/bin/bash
 # Builds the release binary, wraps it in build/MenubarTimer.app, and signs it.
 #
-#   ./build-app.sh             build + sign
-#   ./build-app.sh --notarize  also submit to Apple's notary service and staple
-#   ./build-app.sh --install   also copy to /Applications and relaunch from there
-#   (flags can be combined: ./build-app.sh --notarize --install)
-#
-# Notarizing needs a stored notarytool credential. Create one once with:
-#   xcrun notarytool store-credentials "$NOTARY_PROFILE" --apple-id you@example.com --team-id 7G49Y875S8
-# (it prompts for an app-specific password from appleid.apple.com).
-# Besides being required for distribution, notarization appears to be what
-# macOS 26+ wants before showing the app's icon in Notification Center and
-# its settings; unnotarized apps get a blank placeholder there.
+#   ./build-app.sh            build + sign
+#   ./build-app.sh --install  also copy to /Applications and relaunch from there
 #
 # Signing identity: uses $CODESIGN_IDENTITY if set, otherwise the first
 # "Developer ID Application" certificate in the keychain, otherwise ad-hoc.
@@ -23,16 +14,6 @@ cd "$(dirname "$0")"
 APP_NAME="MenubarTimer"
 APP="build/${APP_NAME}.app"
 INSTALL_DIR="/Applications"
-NOTARY_PROFILE="${NOTARY_PROFILE:-MenubarTimer}"
-
-DO_NOTARIZE=0; DO_INSTALL=0
-for arg in "$@"; do
-  case "$arg" in
-    --notarize) DO_NOTARIZE=1 ;;
-    --install) DO_INSTALL=1 ;;
-    *) echo "Unknown option: $arg" >&2; exit 2 ;;
-  esac
-done
 
 swift build -c release
 BIN="$(swift build -c release --show-bin-path)/${APP_NAME}"
@@ -78,22 +59,7 @@ codesign --verify --strict --verbose=1 "$APP"
 
 echo "Built $APP"
 
-if [[ "$DO_NOTARIZE" == 1 ]]; then
-  if [[ -z "$IDENTITY" ]]; then
-    echo "Notarization needs a Developer ID signature; none found." >&2; exit 1
-  fi
-  ZIP="build/${APP_NAME}.zip"
-  rm -f "$ZIP"
-  ditto -c -k --keepParent "$APP" "$ZIP"
-  echo "Submitting to the notary service (profile: $NOTARY_PROFILE)…"
-  xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait
-  xcrun stapler staple "$APP"
-  rm -f "$ZIP"
-  spctl -a -vv "$APP"
-  echo "Notarized and stapled $APP"
-fi
-
-if [[ "$DO_INSTALL" == 1 ]]; then
+if [[ "${1:-}" == "--install" ]]; then
   pkill -x "$APP_NAME" || true
   rm -rf "$INSTALL_DIR/${APP_NAME}.app"
   ditto "$APP" "$INSTALL_DIR/${APP_NAME}.app"
