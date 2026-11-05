@@ -52,9 +52,6 @@ struct TimersPopoverView: View {
                             }
                         ))
                     }
-                    Button("Notification Settings…") {
-                        openNotificationSettings()
-                    }
                     Divider()
                     Button("Quit Menubar Timer", action: onQuit)
                 } label: {
@@ -78,18 +75,6 @@ struct TimersPopoverView: View {
     private func endEditing() {
         for window in NSApp.windows where window.firstResponder is NSTextView {
             window.makeFirstResponder(nil)
-        }
-    }
-
-    /// Opens System Settings → Notifications so the alert style can be set to
-    /// "Alerts" (persistent). Apps can't change that themselves.
-    private func openNotificationSettings() {
-        let urls = [
-            "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.jeremyfields.MenubarTimer",
-            "x-apple.systempreferences:com.apple.Notifications-Settings.extension",
-        ]
-        for string in urls {
-            if let url = URL(string: string), NSWorkspace.shared.open(url) { return }
         }
     }
 

@@ -13,7 +13,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationManager.shared.onSnooze = { [weak self] title, seconds in
             _ = self?.store.add(duration: seconds, title: title)
         }
-        NotificationManager.shared.setup()
 
         statusController = StatusItemController(store: store)
     }
