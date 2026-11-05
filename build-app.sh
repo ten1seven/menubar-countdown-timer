@@ -24,6 +24,24 @@ cp "$BIN" "$APP/Contents/MacOS/${APP_NAME}"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
+# Also compile the icon into an asset catalog (Assets.car + CFBundleIconName).
+# Recent macOS takes the icon for notifications from the catalog and shows a
+# blank placeholder for apps that only ship a legacy .icns.
+CATALOG_TMP="$(mktemp -d)"
+ICONSET_DIR="$CATALOG_TMP/Assets.xcassets/AppIcon.appiconset"
+mkdir -p "$ICONSET_DIR"
+iconutil -c iconset Resources/AppIcon.icns -o "$CATALOG_TMP/AppIcon.iconset"
+cp "$CATALOG_TMP/AppIcon.iconset"/*.png "$ICONSET_DIR/"
+cp Resources/AppIcon/Contents.json "$ICONSET_DIR/Contents.json"
+xcrun actool "$CATALOG_TMP/Assets.xcassets" \
+  --compile "$APP/Contents/Resources" \
+  --platform macosx --minimum-deployment-target 14.0 \
+  --app-icon AppIcon \
+  --output-partial-info-plist "$CATALOG_TMP/partial.plist" >/dev/null
+rm -rf "$CATALOG_TMP"
+# actool writes a trimmed .icns alongside the catalog; keep the full one.
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+
 IDENTITY="${CODESIGN_IDENTITY:-}"
 if [[ -z "$IDENTITY" ]]; then
   IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null \
