@@ -59,7 +59,11 @@ final class TimerStore: ObservableObject {
         guard !fired.isEmpty else { return }
         timers.removeAll { $0.isExpired(at: now) }
         save()
-        fired.forEach { onFire?($0) }
+        // Defer so the menu bar redraws (clearing the finished timer) before
+        // the time's-up dialog opens and blocks the run loop.
+        DispatchQueue.main.async { [weak self] in
+            fired.forEach { self?.onFire?($0) }
+        }
     }
 
     private func sortAndSave() {

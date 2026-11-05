@@ -51,27 +51,25 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         popover.animates = true
         popover.delegate = self
 
+        // @Published emits before the property changes, so use the emitted
+        // values rather than reading the store back (which would be a tick stale).
         store.$now
-            .sink { [weak self] _ in self?.refreshTitle() }
+            .combineLatest(store.$timers)
+            .sink { [weak self] now, timers in self?.refreshTitle(now: now, timers: timers) }
             .store(in: &cancellables)
-        store.$timers
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in self?.refreshTitle() }
-            .store(in: &cancellables)
-        refreshTitle()
     }
 
     // MARK: - Menu bar title
 
-    private func refreshTitle() {
+    private func refreshTitle(now: Date, timers: [CountdownTimer]) {
         guard let button = statusItem.button else { return }
-        guard let next = store.nextTimer else {
+        guard let next = timers.min(by: { $0.endDate < $1.endDate }) else {
             button.title = ""
             return
         }
-        var text = formatCountdown(next.remaining(at: store.now))
-        if store.timers.count > 1 {
-            text += " +\(store.timers.count - 1)"
+        var text = formatCountdown(next.remaining(at: now))
+        if timers.count > 1 {
+            text += " +\(timers.count - 1)"
         }
         button.attributedTitle = NSAttributedString(
             string: text,
