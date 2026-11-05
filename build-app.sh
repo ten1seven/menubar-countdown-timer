@@ -45,8 +45,18 @@ if [[ "${1:-}" == "--install" ]]; then
   pkill -x "$APP_NAME" || true
   rm -rf "$INSTALL_DIR/${APP_NAME}.app"
   ditto "$APP" "$INSTALL_DIR/${APP_NAME}.app"
+  # Keep Launch Services pointing only at the installed copy. A second
+  # registration for build/ can make the system attribute notifications
+  # (and their icon) to the wrong bundle.
+  LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+  "$LSREGISTER" -u "$PWD/$APP" >/dev/null 2>&1 || true
+  "$LSREGISTER" -f "$INSTALL_DIR/${APP_NAME}.app" >/dev/null 2>&1 || true
   echo "Installed to $INSTALL_DIR/${APP_NAME}.app"
-  open "$INSTALL_DIR/${APP_NAME}.app"
+  # The old process can still be exiting; retry briefly if the relaunch races it.
+  for _ in 1 2 3 4 5; do
+    open "$INSTALL_DIR/${APP_NAME}.app" 2>/dev/null && break
+    sleep 1
+  done
 else
   echo "Run it with: open $APP"
   echo "Install it with: ./build-app.sh --install"
