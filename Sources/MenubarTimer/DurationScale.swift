@@ -14,18 +14,19 @@ enum DurationScale {
     }
 
     private static let normal: [Segment] = [
-        Segment(pointsPerStep: 8, step: 60, until: 15 * 60),          // 1 min steps  → 15 min
+        Segment(pointsPerStep: 8, step: 60, until: 30 * 60),          // 1 min steps  → 30 min
         Segment(pointsPerStep: 8, step: 5 * 60, until: 60 * 60),      // 5 min steps  → 1 h
         Segment(pointsPerStep: 8, step: 15 * 60, until: 3 * 3600),    // 15 min steps → 3 h
         Segment(pointsPerStep: 8, step: 30 * 60, until: 12 * 3600),   // 30 min steps → 12 h
         Segment(pointsPerStep: 8, step: 3600, until: 24 * 3600),      // 1 h steps    → 24 h
     ]
 
-    /// Used while holding ⌥ for finer control over short timers.
+    /// Used while holding ⌥: 1 min steps past the point where the normal
+    /// scale switches to 5 min. Matches the normal scale up to 30 min, so
+    /// pressing ⌥ mid-drag doesn't jump.
     private static let fine: [Segment] = [
-        Segment(pointsPerStep: 8, step: 15, until: 5 * 60),           // 15 s steps → 5 min
-        Segment(pointsPerStep: 8, step: 60, until: 30 * 60),          // 1 min steps → 30 min
-        Segment(pointsPerStep: 8, step: 5 * 60, until: 3 * 3600),     // 5 min steps → 3 h
+        Segment(pointsPerStep: 8, step: 60, until: 3 * 3600),         // 1 min steps → 3 h
+        Segment(pointsPerStep: 8, step: 5 * 60, until: 24 * 3600),    // 5 min steps → 24 h
     ]
 
     static func duration(forDistance distance: CGFloat, fine useFine: Bool = false) -> TimeInterval {
