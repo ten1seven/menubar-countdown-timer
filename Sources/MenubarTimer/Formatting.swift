@@ -29,3 +29,9 @@ func formatDuration(_ seconds: TimeInterval) -> String {
 func formatClockTime(_ date: Date) -> String {
     date.formatted(date: .omitted, time: .shortened)
 }
+
+/// "Just now", "2 min ago", "1 h 5 min ago" — how long since a timer went off.
+func formatTimeAgo(_ seconds: TimeInterval) -> String {
+    let minutes = Int(max(0, seconds)) / 60
+    return minutes == 0 ? "Just now" : "\(formatDuration(TimeInterval(minutes * 60))) ago"
+}
