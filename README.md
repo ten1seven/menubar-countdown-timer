@@ -43,6 +43,7 @@ Sources/MenubarTimer/
   DragCaptureView.swift      Mouse tracking over the status bar button
   DragOverlayPanel.swift     Full-screen click-through panel drawing the drag line + bubble
   DurationScale.swift        Drag distance → duration mapping
+  Theme.swift                Shared dark look: colors, panels, labels, buttons
   MenuBarIcon.swift          Draws the menu bar's countdown ring
   TimerStore.swift           Timer list, 1 s tick, pause/resume, persistence
   CountdownTimer.swift       Timer model

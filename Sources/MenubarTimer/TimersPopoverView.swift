@@ -10,36 +10,35 @@ struct TimersPopoverView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let next = store.nextTimer {
-                HeroTimer(store: store, timer: next)
+            VStack(alignment: .leading, spacing: 18) {
+                if let next = store.nextTimer {
+                    HeroTimer(store: store, timer: next)
 
-                let others = store.timers.filter { $0.id != next.id }
-                if !others.isEmpty {
-                    Divider()
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Up next")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .textCase(.uppercase)
-                            .padding(.horizontal, 16)
-                            .padding(.top, 10)
-                            .padding(.bottom, 2)
-                        ForEach(others) { timer in
-                            TimerRow(store: store, timer: timer)
+                    let others = store.timers.filter { $0.id != next.id }
+                    if !others.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ThemeLabel("Up next")
+                            VStack(spacing: 0) {
+                                ForEach(others) { timer in
+                                    if timer.id != others.first?.id { ThemeHairline() }
+                                    TimerRow(store: store, timer: timer)
+                                }
+                            }
+                            .themePanel(cornerRadius: 14, padding: 0)
                         }
                     }
-                    .padding(.bottom, 6)
+                } else {
+                    emptyState
                 }
-            } else {
-                emptyState
             }
+            .padding(16)
 
-            Divider()
+            ThemeHairline()
 
             HStack {
                 Text("Hold ⌥ while dragging for finer steps")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.tertiary)
                 Spacer()
                 Menu {
                     Button("Cancel All Timers") { store.cancelAll() }
@@ -58,6 +57,7 @@ struct TimersPopoverView: View {
                     Button("Quit Menubar Timer", action: onQuit)
                 } label: {
                     Image(systemName: "ellipsis.circle")
+                        .foregroundStyle(Theme.secondary)
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
@@ -65,9 +65,12 @@ struct TimersPopoverView: View {
                 .help("More")
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.vertical, 10)
         }
         .frame(width: 340)
+        .foregroundStyle(Theme.primary)
+        .background(ThemeBackground(accent: Theme.accent(for: store.nextTimer, at: store.now)))
+        .environment(\.colorScheme, .dark)
         // Clicking anywhere that isn't a control ends an in-progress rename.
         .contentShape(Rectangle())
         .onTapGesture(perform: endEditing)
@@ -84,24 +87,24 @@ struct TimersPopoverView: View {
         VStack(spacing: 12) {
             ZStack {
                 Circle()
-                    .fill(.quaternary.opacity(0.5))
+                    .stroke(Theme.track, lineWidth: 6)
                     .frame(width: 60, height: 60)
                 Image(systemName: "hourglass")
-                    .font(.system(size: 26, weight: .medium))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(Theme.secondary)
             }
             VStack(spacing: 4) {
                 Text("No timers running")
-                    .font(.headline)
+                    .font(.system(size: 15, weight: .semibold))
                 Text("Drag the hourglass in the menu bar down to start one.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.secondary)
                     .multilineTextAlignment(.center)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 28)
-        .padding(.horizontal, 24)
+        .padding(.vertical, 14)
+        .themePanel()
     }
 }
 
@@ -112,12 +115,13 @@ private struct HeroTimer: View {
 
     var body: some View {
         let remaining = timer.remaining(at: store.now)
-        HStack(alignment: .center, spacing: 18) {
-            ProgressRing(progress: timer.progress(at: store.now), lineWidth: 8, isPaused: timer.isPaused)
-                .frame(width: 108, height: 108)
+        let accent = Theme.accent(for: timer, at: store.now)
+        HStack(alignment: .center, spacing: 16) {
+            ProgressRing(progress: timer.progress(at: store.now), lineWidth: 8, color: accent)
+                .frame(width: 104, height: 104)
                 .overlay {
                     Text(formatCountdown(remaining))
-                        .font(.system(size: remaining >= 3600 ? 20 : 26, weight: .semibold, design: .rounded))
+                        .font(.system(size: remaining >= 3600 ? 19 : 25, weight: .semibold))
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -128,7 +132,7 @@ private struct HeroTimer: View {
                 .help(timer.isPaused ? "Click to resume" : "Click to pause")
 
             VStack(alignment: .leading, spacing: 5) {
-                EditableTitle(title: timer.title, font: .title3.weight(.semibold)) {
+                EditableTitle(title: timer.title, font: .system(size: 17, weight: .semibold)) {
                     store.setTitle(timer.id, $0)
                 }
 
@@ -136,35 +140,26 @@ private struct HeroTimer: View {
                     timer.isPaused ? "Paused" : "Ends \(formatClockTime(timer.endDate))",
                     systemImage: timer.isPaused ? "pause.fill" : "bell"
                 )
-                .font(.callout)
-                .foregroundStyle(.secondary)
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.secondary)
 
                 Label(
                     "\(formatDuration(timer.duration)) timer",
                     systemImage: "hourglass"
                 )
-                .font(.callout)
-                .foregroundStyle(.tertiary)
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.tertiary)
 
                 HStack(spacing: 8) {
                     Button(timer.isPaused ? "Resume" : "Pause") { store.togglePause(timer.id) }
                     Button("Cancel") { store.cancel(timer.id) }
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .buttonStyle(ThemeButtonStyle(verticalPadding: 4))
                 .padding(.top, 6)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 18)
-        .background(
-            LinearGradient(
-                colors: [Color.accentColor.opacity(0.10), Color.accentColor.opacity(0.02)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
+        .themePanel()
     }
 }
 
@@ -175,24 +170,28 @@ private struct TimerRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            ProgressRing(progress: timer.progress(at: store.now), lineWidth: 3, isPaused: timer.isPaused)
-                .frame(width: 22, height: 22)
+            ProgressRing(
+                progress: timer.progress(at: store.now),
+                lineWidth: 3,
+                color: Theme.accent(for: timer, at: store.now)
+            )
+            .frame(width: 22, height: 22)
 
-            VStack(alignment: .leading, spacing: 1) {
-                EditableTitle(title: timer.title, font: .body.weight(.medium)) {
+            VStack(alignment: .leading, spacing: 2) {
+                EditableTitle(title: timer.title, font: .system(size: 13, weight: .medium)) {
                     store.setTitle(timer.id, $0)
                 }
                 Text(timer.isPaused ? "Paused" : "Ends \(formatClockTime(timer.endDate))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.secondary)
             }
 
             Spacer(minLength: 4)
 
             Text(formatCountdown(timer.remaining(at: store.now)))
-                .font(.system(.body, design: .rounded).weight(.medium))
+                .font(.system(size: 13, weight: .medium))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.emphasis)
 
             Button {
                 store.togglePause(timer.id)
@@ -200,7 +199,7 @@ private struct TimerRow: View {
                 Image(systemName: timer.isPaused ? "play.circle.fill" : "pause.circle.fill")
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(Theme.tertiary)
             .help(timer.isPaused ? "Resume timer" : "Pause timer")
 
             Button {
@@ -209,11 +208,11 @@ private struct TimerRow: View {
                 Image(systemName: "xmark.circle.fill")
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(Theme.tertiary)
             .help("Cancel timer")
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
     }
 }
 
@@ -223,18 +222,15 @@ private struct ProgressRing: View {
     /// Elapsed fraction, 0...1.
     let progress: Double
     let lineWidth: CGFloat
-    var isPaused = false
+    let color: Color
 
     var body: some View {
         ZStack {
             Circle()
-                .stroke(.quaternary, lineWidth: lineWidth)
+                .stroke(Theme.track, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: 1 - progress)
-                .stroke(
-                    isPaused ? Color.secondary : Color.accentColor,
-                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                )
+                .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.linear(duration: 1), value: progress)
         }
@@ -273,14 +269,14 @@ private struct EditableTitle: View {
         } else {
             Text(title.isEmpty ? "Add a title" : title)
                 .font(font)
-                .foregroundStyle(title.isEmpty ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
+                .foregroundStyle(title.isEmpty ? Theme.tertiary : Theme.primary)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .padding(.horizontal, 4)
                 .padding(.vertical, 1)
                 .background(
                     RoundedRectangle(cornerRadius: 4)
-                        .fill(.quaternary.opacity(isHovering ? 0.6 : 0))
+                        .fill(Color.white.opacity(isHovering ? 0.08 : 0))
                 )
                 .padding(.horizontal, -4)
                 .padding(.vertical, -1)

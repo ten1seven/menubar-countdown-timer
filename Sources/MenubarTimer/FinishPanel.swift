@@ -24,38 +24,10 @@ final class FinishPanel: NSPanel {
         hidesOnDeactivate = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
-        let effect = NSVisualEffectView()
-        effect.material = .popover
-        effect.blendingMode = .behindWindow
-        effect.state = .active
-        // A mask image (rather than a layer corner radius) also clips the
-        // behind-window blur and the window shadow to the rounded shape.
-        effect.maskImage = Self.roundedMask(radius: 18)
-
-        hosting.translatesAutoresizingMaskIntoConstraints = false
-        effect.addSubview(hosting)
-        NSLayoutConstraint.activate([
-            hosting.leadingAnchor.constraint(equalTo: effect.leadingAnchor),
-            hosting.trailingAnchor.constraint(equalTo: effect.trailingAnchor),
-            hosting.topAnchor.constraint(equalTo: effect.topAnchor),
-            hosting.bottomAnchor.constraint(equalTo: effect.bottomAnchor),
-        ])
-        contentView = effect
+        contentView = hosting
     }
 
     override var canBecomeKey: Bool { true }
-
-    private static func roundedMask(radius: CGFloat) -> NSImage {
-        let side = radius * 2 + 1
-        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
-            NSColor.black.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
-            return true
-        }
-        image.capInsets = NSEdgeInsets(top: radius, left: radius, bottom: radius, right: radius)
-        image.resizingMode = .stretch
-        return image
-    }
 
     func show() {
         if isVisible {
@@ -96,11 +68,16 @@ struct FinishCardsView: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(center.finished) { timer in
-                if timer.id != center.finished.first?.id { Divider() }
+                if timer.id != center.finished.first?.id { ThemeHairline() }
                 FinishCard(center: center, timer: timer, isFirst: timer.id == center.finished.first?.id)
             }
         }
         .frame(width: 300)
+        .foregroundStyle(Theme.primary)
+        .background(ThemeBackground(accent: .accentColor, glowRadius: 320))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Color.white.opacity(0.14)))
+        .environment(\.colorScheme, .dark)
         .onExitCommand { center.dismissAll() }
     }
 }
@@ -116,26 +93,26 @@ private struct FinishCard: View {
         VStack(spacing: 14) {
             ZStack {
                 Circle()
-                    .stroke(.quaternary, lineWidth: 6)
+                    .stroke(Theme.track, lineWidth: 6)
                 Image(systemName: "bell.fill")
-                    .font(.system(size: 24, weight: .medium))
+                    .font(.system(size: 22, weight: .medium))
                     .foregroundStyle(Color.accentColor)
             }
             .frame(width: 64, height: 64)
 
             VStack(spacing: 4) {
                 Text(timer.title.isEmpty ? "Time's up" : timer.title)
-                    .font(.title2.weight(.semibold))
+                    .font(.system(size: 17, weight: .semibold))
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                 Text("\(formatDuration(timer.duration)) timer · ended \(formatClockTime(timer.endDate))")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.secondary)
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     Text(formatTimeAgo(context.date.timeIntervalSince(timer.endDate)))
-                        .font(.callout.weight(.medium))
+                        .font(.system(size: 12, weight: .medium))
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.emphasis)
                 }
             }
 
@@ -147,7 +124,7 @@ private struct FinishCard: View {
                         } label: {
                             Text("+\(minutes) min").frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(CardButtonStyle())
+                        .buttonStyle(ThemeButtonStyle(verticalPadding: 8))
                         .help("Snooze for \(minutes) min")
                     }
                 }
@@ -157,7 +134,7 @@ private struct FinishCard: View {
                     } label: {
                         Text("Repeat").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(CardButtonStyle())
+                    .buttonStyle(ThemeButtonStyle(verticalPadding: 8))
                     .help("Start another \(formatDuration(timer.duration)) timer")
 
                     doneButton
@@ -174,31 +151,12 @@ private struct FinishCard: View {
         } label: {
             Text("Done").frame(maxWidth: .infinity)
         }
-        .buttonStyle(CardButtonStyle(isProminent: true))
+        .buttonStyle(ThemeButtonStyle(isProminent: true, verticalPadding: 8))
         // Return dismisses the top card.
         if isFirst {
             button.keyboardShortcut(.defaultAction)
         } else {
             button
         }
-    }
-}
-
-/// Drawn by hand because system button styles turn gray in a panel that
-/// isn't the key window, which this one usually isn't.
-private struct CardButtonStyle: ButtonStyle {
-    var isProminent = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.body.weight(isProminent ? .semibold : .regular))
-            .foregroundStyle(isProminent ? Color.white : Color.primary)
-            .padding(.vertical, 7)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(isProminent ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary))
-            )
-            .opacity(configuration.isPressed ? 0.7 : 1)
-            .contentShape(Rectangle())
     }
 }

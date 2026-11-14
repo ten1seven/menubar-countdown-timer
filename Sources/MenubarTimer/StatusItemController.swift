@@ -43,6 +43,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         button.addSubview(capture)
 
         popover.behavior = .transient
+        // The content is always dark; match the popover's own frame and arrow.
+        popover.appearance = NSAppearance(named: .darkAqua)
         popover.animates = true
         popover.delegate = self
 

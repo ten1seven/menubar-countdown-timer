@@ -77,20 +77,24 @@ private struct DragOverlayView: View {
 
             VStack(spacing: 2) {
                 Text(state.label)
-                    .font(.system(size: 20, weight: .semibold, design: .rounded))
+                    .font(.system(size: 20, weight: .semibold))
                     .monospacedDigit()
-                    .foregroundStyle(state.isActive ? Color.primary : Color.secondary)
+                    .foregroundStyle(state.isActive ? Theme.primary : Theme.secondary)
                 if !state.detail.isEmpty {
                     Text(state.detail)
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .font(.system(size: 12, weight: .medium))
                         .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondary)
                 }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 9)
-            .background(Capsule().fill(.regularMaterial))
-            .overlay(Capsule().strokeBorder(.quaternary, lineWidth: 1))
+            .background(
+                Capsule().fill(
+                    LinearGradient(colors: [Theme.surfaceTop, Theme.surfaceBottom], startPoint: .top, endPoint: .bottom)
+                )
+            )
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
             .shadow(color: .black.opacity(0.18), radius: 10, y: 3)
             .fixedSize()
             .position(x: state.cursor.x, y: state.cursor.y + 38)
