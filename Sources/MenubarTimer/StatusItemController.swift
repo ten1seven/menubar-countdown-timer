@@ -88,7 +88,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         var parts: [String] = []
         if MenuBarIcon.showsTime { parts.append(formatCountdown(remaining)) }
         if timers.count > 1 { parts.append("+\(timers.count - 1)") }
-        let color: NSColor = isUrgent ? .systemOrange : (next.isPaused ? .secondaryLabelColor : .labelColor)
+        // Paused digits stay full strength; the pause bars in the ring carry the state.
+        let color: NSColor = isUrgent ? .systemOrange : .labelColor
         button.attributedTitle = NSAttributedString(
             string: parts.joined(separator: " "),
             attributes: [

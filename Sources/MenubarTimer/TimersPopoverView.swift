@@ -135,7 +135,6 @@ private struct HeroTimer: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .padding(.horizontal, 14)
-                        .foregroundStyle(timer.isPaused ? .secondary : .primary)
                 }
                 .contentShape(Circle())
                 .onTapGesture { store.togglePause(timer.id) }
