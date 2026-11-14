@@ -16,6 +16,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         statusController = StatusItemController(store: store)
-        CalendarProvider.shared.sync()
     }
 }

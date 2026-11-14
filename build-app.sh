@@ -7,7 +7,7 @@
 # Signing identity: uses $CODESIGN_IDENTITY if set, otherwise the first
 # "Developer ID Application" certificate in the keychain, otherwise ad-hoc.
 # A real bundle (with a bundle identifier) is required for Launch at Login
-# and calendar access to work.
+# to work.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -42,10 +42,6 @@ rm -rf "$CATALOG_TMP"
 # actool writes a trimmed .icns alongside the catalog; keep the full one.
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
-# The hardened runtime blocks calendar access (used for "Snap to Next
-# Meeting") unless the app is signed with this entitlement.
-ENTITLEMENTS="Resources/MenubarTimer.entitlements"
-
 IDENTITY="${CODESIGN_IDENTITY:-}"
 if [[ -z "$IDENTITY" ]]; then
   IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null \
@@ -54,10 +50,10 @@ fi
 
 if [[ -n "$IDENTITY" ]]; then
   echo "Signing with: $IDENTITY"
-  codesign --force --options runtime --timestamp --entitlements "$ENTITLEMENTS" --sign "$IDENTITY" "$APP"
+  codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
 else
   echo "No Developer ID certificate found; signing ad-hoc"
-  codesign --force --entitlements "$ENTITLEMENTS" --sign - "$APP"
+  codesign --force --sign - "$APP"
 fi
 codesign --verify --strict --verbose=1 "$APP"
 
