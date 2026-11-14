@@ -22,12 +22,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         super.init()
 
         guard let button = statusItem.button else { return }
-        // The hourglass glyph is narrow, so at the default size it looks
-        // smaller than neighboring menu bar icons; render it a bit larger.
-        let symbolConfig = NSImage.SymbolConfiguration(pointSize: 17, weight: .medium)
-        button.image = NSImage(systemSymbolName: "hourglass", accessibilityDescription: "Timer")?
-            .withSymbolConfiguration(symbolConfig)
-        button.image?.isTemplate = true
+        button.image = MenuBarIcon.idle
         button.imagePosition = .imageLeading
         button.toolTip = "Click for timers · Drag down to start one"
 
@@ -57,6 +52,15 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             .combineLatest(store.$timers)
             .sink { [weak self] now, timers in self?.refreshTitle(now: now, timers: timers) }
             .store(in: &cancellables)
+
+        // Redraw right away when "Show Time in Menu Bar" is toggled.
+        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.refreshTitle(now: self.store.now, timers: self.store.timers)
+            }
+            .store(in: &cancellables)
     }
 
     // MARK: - Menu bar title
@@ -64,18 +68,28 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private func refreshTitle(now: Date, timers: [CountdownTimer]) {
         guard let button = statusItem.button else { return }
         guard let next = TimerStore.next(in: timers) else {
+            button.image = MenuBarIcon.idle
             button.title = ""
             return
         }
-        var text = formatCountdown(next.remaining(at: now))
-        if timers.count > 1 {
-            text += " +\(timers.count - 1)"
-        }
+        let remaining = next.remaining(at: now)
+        // The last minute of a running timer is drawn in orange.
+        let isUrgent = !next.isPaused && remaining <= 60
+        button.image = MenuBarIcon.ring(
+            remaining: 1 - next.progress(at: now),
+            isPaused: next.isPaused,
+            isUrgent: isUrgent
+        )
+
+        var parts: [String] = []
+        if MenuBarIcon.showsTime { parts.append(formatCountdown(remaining)) }
+        if timers.count > 1 { parts.append("+\(timers.count - 1)") }
+        let color: NSColor = isUrgent ? .systemOrange : (next.isPaused ? .secondaryLabelColor : .labelColor)
         button.attributedTitle = NSAttributedString(
-            string: text,
+            string: parts.joined(separator: " "),
             attributes: [
                 .font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular),
-                .foregroundColor: NSColor.labelColor,
+                .foregroundColor: color,
             ]
         )
     }
@@ -188,6 +202,11 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         cancelAll.isEnabled = !store.timers.isEmpty
         menu.addItem(cancelAll)
 
+        let showTime = NSMenuItem(title: "Show Time in Menu Bar", action: #selector(toggleShowTime), keyEquivalent: "")
+        showTime.target = self
+        showTime.state = MenuBarIcon.showsTime ? .on : .off
+        menu.addItem(showTime)
+
         if LaunchAtLogin.isAvailable {
             let login = NSMenuItem(title: "Launch at Login", action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
             login.target = self
@@ -205,6 +224,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     @objc private func cancelAllTimers() {
         store.cancelAll()
+    }
+
+    @objc private func toggleShowTime() {
+        UserDefaults.standard.set(!MenuBarIcon.showsTime, forKey: MenuBarIcon.showTimeKey)
     }
 
     @objc private func toggleLaunchAtLogin() {

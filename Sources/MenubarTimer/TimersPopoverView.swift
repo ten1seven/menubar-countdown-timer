@@ -6,6 +6,7 @@ struct TimersPopoverView: View {
     var onQuit: () -> Void
 
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
+    @AppStorage(MenuBarIcon.showTimeKey) private var showTimeInMenuBar = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -43,6 +44,7 @@ struct TimersPopoverView: View {
                 Menu {
                     Button("Cancel All Timers") { store.cancelAll() }
                         .disabled(store.timers.isEmpty)
+                    Toggle("Show Time in Menu Bar", isOn: $showTimeInMenuBar)
                     if LaunchAtLogin.isAvailable {
                         Toggle("Launch at Login", isOn: Binding(
                             get: { launchAtLogin },
