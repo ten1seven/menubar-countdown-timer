@@ -5,6 +5,8 @@ struct CountdownTimer: Identifiable, Codable, Equatable {
     var title: String
     var duration: TimeInterval
     var endDate: Date
+    /// Time left when the timer was paused; nil while it is running.
+    var pausedRemaining: TimeInterval?
 
     init(duration: TimeInterval, title: String = "") {
         id = UUID()
@@ -13,8 +15,11 @@ struct CountdownTimer: Identifiable, Codable, Equatable {
         endDate = Date().addingTimeInterval(duration)
     }
 
+    var isPaused: Bool { pausedRemaining != nil }
+
     func remaining(at date: Date = Date()) -> TimeInterval {
-        max(0, endDate.timeIntervalSince(date))
+        if let pausedRemaining { return pausedRemaining }
+        return max(0, endDate.timeIntervalSince(date))
     }
 
     func progress(at date: Date = Date()) -> Double {
@@ -23,6 +28,6 @@ struct CountdownTimer: Identifiable, Codable, Equatable {
     }
 
     func isExpired(at date: Date = Date()) -> Bool {
-        endDate <= date
+        !isPaused && endDate <= date
     }
 }

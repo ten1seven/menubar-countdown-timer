@@ -63,7 +63,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     private func refreshTitle(now: Date, timers: [CountdownTimer]) {
         guard let button = statusItem.button else { return }
-        guard let next = timers.min(by: { $0.endDate < $1.endDate }) else {
+        guard let next = TimerStore.next(in: timers) else {
             button.title = ""
             return
         }

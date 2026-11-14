@@ -111,7 +111,7 @@ private struct HeroTimer: View {
     var body: some View {
         let remaining = timer.remaining(at: store.now)
         HStack(alignment: .center, spacing: 18) {
-            ProgressRing(progress: timer.progress(at: store.now), lineWidth: 8)
+            ProgressRing(progress: timer.progress(at: store.now), lineWidth: 8, isPaused: timer.isPaused)
                 .frame(width: 108, height: 108)
                 .overlay {
                     Text(formatCountdown(remaining))
@@ -120,7 +120,11 @@ private struct HeroTimer: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .padding(.horizontal, 14)
+                        .foregroundStyle(timer.isPaused ? .secondary : .primary)
                 }
+                .contentShape(Circle())
+                .onTapGesture { store.togglePause(timer.id) }
+                .help(timer.isPaused ? "Click to resume" : "Click to pause")
 
             VStack(alignment: .leading, spacing: 5) {
                 EditableTitle(title: timer.title, font: .title3.weight(.semibold)) {
@@ -128,8 +132,8 @@ private struct HeroTimer: View {
                 }
 
                 Label(
-                    "Ends \(formatClockTime(timer.endDate))",
-                    systemImage: "bell"
+                    timer.isPaused ? "Paused" : "Ends \(formatClockTime(timer.endDate))",
+                    systemImage: timer.isPaused ? "pause.fill" : "bell"
                 )
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -141,10 +145,13 @@ private struct HeroTimer: View {
                 .font(.callout)
                 .foregroundStyle(.tertiary)
 
-                Button("Cancel") { store.cancel(timer.id) }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    .padding(.top, 6)
+                HStack(spacing: 8) {
+                    Button(timer.isPaused ? "Resume" : "Pause") { store.togglePause(timer.id) }
+                    Button("Cancel") { store.cancel(timer.id) }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .padding(.top, 6)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -167,14 +174,14 @@ private struct TimerRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            ProgressRing(progress: timer.progress(at: store.now), lineWidth: 3)
+            ProgressRing(progress: timer.progress(at: store.now), lineWidth: 3, isPaused: timer.isPaused)
                 .frame(width: 22, height: 22)
 
             VStack(alignment: .leading, spacing: 1) {
                 EditableTitle(title: timer.title, font: .body.weight(.medium)) {
                     store.setTitle(timer.id, $0)
                 }
-                Text("Ends \(formatClockTime(timer.endDate))")
+                Text(timer.isPaused ? "Paused" : "Ends \(formatClockTime(timer.endDate))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -185,6 +192,15 @@ private struct TimerRow: View {
                 .font(.system(.body, design: .rounded).weight(.medium))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
+
+            Button {
+                store.togglePause(timer.id)
+            } label: {
+                Image(systemName: timer.isPaused ? "play.circle.fill" : "pause.circle.fill")
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.tertiary)
+            .help(timer.isPaused ? "Resume timer" : "Pause timer")
 
             Button {
                 store.cancel(timer.id)
@@ -206,6 +222,7 @@ private struct ProgressRing: View {
     /// Elapsed fraction, 0...1.
     let progress: Double
     let lineWidth: CGFloat
+    var isPaused = false
 
     var body: some View {
         ZStack {
@@ -214,7 +231,7 @@ private struct ProgressRing: View {
             Circle()
                 .trim(from: 0, to: 1 - progress)
                 .stroke(
-                    Color.accentColor,
+                    isPaused ? Color.secondary : Color.accentColor,
                     style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                 )
                 .rotationEffect(.degrees(-90))

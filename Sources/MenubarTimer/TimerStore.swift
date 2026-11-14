@@ -24,7 +24,23 @@ final class TimerStore: ObservableObject {
     }
 
     var nextTimer: CountdownTimer? {
-        timers.min { $0.endDate < $1.endDate }
+        Self.next(in: timers)
+    }
+
+    /// The timer to feature: the running one that ends soonest, or, when
+    /// everything is paused, the paused one with the least time left.
+    static func next(in timers: [CountdownTimer]) -> CountdownTimer? {
+        timers.min(by: comesBefore)
+    }
+
+    /// Running timers by end time, then paused ones by time left.
+    private static func comesBefore(_ a: CountdownTimer, _ b: CountdownTimer) -> Bool {
+        switch (a.pausedRemaining, b.pausedRemaining) {
+        case (nil, nil): return a.endDate < b.endDate
+        case (nil, _): return true
+        case (_, nil): return false
+        case let (x?, y?): return x < y
+        }
     }
 
     @discardableResult
@@ -43,6 +59,25 @@ final class TimerStore: ObservableObject {
     func cancelAll() {
         timers.removeAll()
         save()
+    }
+
+    func pause(_ id: UUID) {
+        guard let index = timers.firstIndex(where: { $0.id == id }), !timers[index].isPaused else { return }
+        timers[index].pausedRemaining = timers[index].remaining(at: Date())
+        sortAndSave()
+    }
+
+    func resume(_ id: UUID) {
+        guard let index = timers.firstIndex(where: { $0.id == id }),
+              let left = timers[index].pausedRemaining else { return }
+        timers[index].endDate = Date().addingTimeInterval(left)
+        timers[index].pausedRemaining = nil
+        sortAndSave()
+    }
+
+    func togglePause(_ id: UUID) {
+        guard let timer = timers.first(where: { $0.id == id }) else { return }
+        if timer.isPaused { resume(id) } else { pause(id) }
     }
 
     func setTitle(_ id: UUID, _ title: String) {
@@ -67,7 +102,7 @@ final class TimerStore: ObservableObject {
     }
 
     private func sortAndSave() {
-        timers.sort { $0.endDate < $1.endDate }
+        timers.sort(by: Self.comesBefore)
         save()
     }
 
@@ -80,6 +115,6 @@ final class TimerStore: ObservableObject {
         guard let data = UserDefaults.standard.data(forKey: defaultsKey),
               let saved = try? JSONDecoder().decode([CountdownTimer].self, from: data) else { return }
         // Timers that ran out while the app was closed are dropped silently.
-        timers = saved.filter { !$0.isExpired() }.sorted { $0.endDate < $1.endDate }
+        timers = saved.filter { !$0.isExpired() }.sorted(by: Self.comesBefore)
     }
 }
