@@ -15,6 +15,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private var cancellables = Set<AnyCancellable>()
     private var outsideClickMonitor: Any?
     private var deactivationObserver: NSObjectProtocol?
+    /// Next calendar event, looked up once at the start of each drag.
+    private var dragMeeting: CalendarProvider.Meeting?
+    private var isDragInProgress = false
 
     init(store: TimerStore) {
         self.store = store
@@ -38,6 +41,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             self?.dragEnded(distance: distance)
         }
         capture.onDragCancelled = { [weak self] in
+            self?.isDragInProgress = false
             self?.overlay.hide()
         }
         button.addSubview(capture)
@@ -108,29 +112,74 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         let buttonRect = window.convertToScreen(button.convert(button.bounds, to: nil))
         let anchor = NSPoint(x: buttonRect.midX, y: buttonRect.minY - 2)
 
+        if !isDragInProgress {
+            isDragInProgress = true
+            dragMeeting = CalendarProvider.shared.nextMeeting()
+        }
+
         let duration = DurationScale.duration(forDistance: distance, fine: useFineSteps)
+        let snap = meetingSnap(forDistance: distance)
         let label: String
         var detail = ""
         if distance <= 0 {
             label = "Release to cancel"
         } else if duration == 0 {
             label = "Drag down…"
+        } else if let snap, snap.isSnapped {
+            // Whole minutes read better than "41 min 37 s" while aiming.
+            label = formatDuration(max(60, (snap.duration / 60).rounded() * 60))
+            // The marker beside the drag already names the meeting.
+            detail = "Until \(formatClockTime(snap.meeting.start))"
         } else {
             label = formatDuration(duration)
             detail = "Ends \(formatClockTime(Date().addingTimeInterval(duration)))"
         }
 
+        // The drag distance is measured from where the press began, so the
+        // marker's height is the pointer's height plus what is left to drag.
+        let notch = snap.map { snap in
+            (
+                point: NSPoint(x: anchor.x, y: location.y + distance - snap.distance),
+                label: "\(shortened(snap.meeting.title)) · \(formatClockTime(snap.meeting.start))",
+                isSnapped: snap.isSnapped
+            )
+        }
+
         log.debug("dragChanged distance=\(distance) duration=\(duration) label=\(label)")
-        overlay.update(anchor: anchor, cursor: location, label: label, detail: detail, isActive: duration > 0, on: screen)
+        overlay.update(anchor: anchor, cursor: location, label: label, detail: detail, isActive: duration > 0, notch: notch, on: screen)
     }
 
     private func dragEnded(distance: CGFloat) {
         overlay.hide()
+        isDragInProgress = false
         let duration = DurationScale.duration(forDistance: distance, fine: useFineSteps)
         log.debug("dragEnded distance=\(distance) duration=\(duration)")
         guard duration > 0 else { return }
-        store.add(duration: duration)
+        if let snap = meetingSnap(forDistance: distance), snap.isSnapped {
+            store.add(duration: snap.duration, title: snap.meeting.title)
+        } else {
+            store.add(duration: duration)
+        }
         showPopover()
+    }
+
+    /// Where the next meeting sits along the drag, and whether `distance`
+    /// falls on the same step of the scale (in which case the drag snaps to
+    /// the meeting's exact start). Nil without a meeting within reach.
+    private func meetingSnap(forDistance distance: CGFloat)
+        -> (meeting: CalendarProvider.Meeting, duration: TimeInterval, distance: CGFloat, isSnapped: Bool)? {
+        guard let meeting = dragMeeting else { return nil }
+        let untilStart = meeting.start.timeIntervalSinceNow
+        guard untilStart >= 60,
+              let notch = DurationScale.distance(forDuration: untilStart, fine: useFineSteps) else { return nil }
+        let isSnapped = distance > DurationScale.deadZone
+            && DurationScale.duration(forDistance: distance, fine: useFineSteps)
+                == DurationScale.duration(forDistance: notch, fine: useFineSteps)
+        return (meeting, untilStart, notch, isSnapped)
+    }
+
+    private func shortened(_ title: String, limit: Int = 28) -> String {
+        title.count > limit ? title.prefix(limit - 1).trimmingCharacters(in: .whitespaces) + "…" : title
     }
 
     // MARK: - Popover

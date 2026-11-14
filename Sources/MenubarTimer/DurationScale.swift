@@ -29,6 +29,24 @@ enum DurationScale {
         Segment(pointsPerStep: 8, step: 5 * 60, until: 24 * 3600),    // 5 min steps → 24 h
     ]
 
+    /// The drag distance at the middle of the step that reaches `duration`,
+    /// i.e. where a marker for that duration belongs along the drag. Nil when
+    /// the duration is beyond the scale.
+    static func distance(forDuration duration: TimeInterval, fine useFine: Bool = false) -> CGFloat? {
+        guard duration > 0 else { return nil }
+        var points = deadZone
+        var total: TimeInterval = 0
+        for segment in useFine ? fine : normal {
+            if duration <= segment.until {
+                let steps = ((duration - total) / segment.step).rounded(.up)
+                return points + (CGFloat(steps) - 0.5) * segment.pointsPerStep
+            }
+            points += CGFloat((segment.until - total) / segment.step) * segment.pointsPerStep
+            total = segment.until
+        }
+        return nil
+    }
+
     static func duration(forDistance distance: CGFloat, fine useFine: Bool = false) -> TimeInterval {
         guard distance > deadZone else { return 0 }
         var remaining = distance - deadZone

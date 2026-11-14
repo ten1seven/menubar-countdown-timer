@@ -7,6 +7,7 @@ struct TimersPopoverView: View {
 
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @AppStorage(MenuBarIcon.showTimeKey) private var showTimeInMenuBar = true
+    @State private var snapToMeeting = CalendarProvider.shared.isEnabled
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -45,6 +46,18 @@ struct TimersPopoverView: View {
                     Button("Cancel All Timers") { store.cancelAll() }
                         .disabled(store.timers.isEmpty)
                     Toggle("Show Time in Menu Bar", isOn: $showTimeInMenuBar)
+                    Toggle("Snap to Next Meeting", isOn: Binding(
+                        get: { snapToMeeting },
+                        set: { turnOn in
+                            if turnOn {
+                                // macOS asks for calendar access the first time.
+                                CalendarProvider.shared.enable { snapToMeeting = $0 }
+                            } else {
+                                CalendarProvider.shared.disable()
+                                snapToMeeting = false
+                            }
+                        }
+                    ))
                     if LaunchAtLogin.isAvailable {
                         Toggle("Launch at Login", isOn: Binding(
                             get: { launchAtLogin },
