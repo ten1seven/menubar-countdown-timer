@@ -116,6 +116,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         if !isDragInProgress {
             isDragInProgress = true
             dragMeeting = CalendarProvider.shared.nextMeeting()
+            CalendarProvider.shared.sync()
         }
 
         let duration = DurationScale.duration(forDistance: distance, fine: useFineSteps)
@@ -203,6 +204,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             NSApp.terminate(nil)
         }
         popover.contentViewController = NSHostingController(rootView: view)
+        CalendarProvider.shared.sync()
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         startWatchingForDismissal()
