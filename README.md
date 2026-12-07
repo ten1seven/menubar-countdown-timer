@@ -5,7 +5,7 @@ A small macOS menu bar countdown timer inspired by [Gestimer](https://maddin.io/
 ## How it works
 
 - **Drag the menu bar icon down** to set a timer. The farther you drag, the longer the timer. The bubble shows the duration and the time of day the timer will go off.
-  Steps get coarser as you go: 1 min steps up to 1 h, 15 min steps to 3 h, then 30 min and 1 h steps up to 24 h.
+  Steps get coarser as you go: 1 min steps up to 1 h, 5 min steps to 2 h, 15 min steps to 3 h, then 30 min and 1 h steps up to 24 h.
 - **Hold ⌥ while dragging** for 1 min steps past 1 h (up to 3 h).
 - **Press Esc** while dragging, or **drag back above the menu bar** and release, to cancel.
 - **Release** to start the timer. A popover opens so you can type a title.
