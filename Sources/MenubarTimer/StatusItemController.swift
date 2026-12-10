@@ -68,6 +68,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     // MARK: - Menu bar title
 
     private func refreshTitle(now: Date, timers: [CountdownTimer]) {
+        // Always on the main thread: the store's tick and both sinks run on the main run loop.
+        MainActor.assumeIsolated { NotchbarBridge.publish(timers) }
         guard let button = statusItem.button else { return }
         guard let next = TimerStore.next(in: timers) else {
             button.image = MenuBarIcon.idle

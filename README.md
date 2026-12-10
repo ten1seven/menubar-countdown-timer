@@ -73,6 +73,7 @@ Sources/MenubarTimer/
   LaunchAtLogin.swift        SMAppService wrapper
   Updater.swift              Sparkle auto-updates and the update banner state
   Formatting.swift           Time formatting helpers
+  NotchbarBridge.swift       Publishes the featured timer to Notchbar, when Notchbar is installed
 Resources/Info.plist         Bundle metadata (LSUIElement = true)
 Resources/AppIcon.icns       App icon (regenerate with Resources/AppIcon/MakeIcon.swift)
 build-app.sh                 Builds and signs build/MenubarTimer.app (--install copies to /Applications)

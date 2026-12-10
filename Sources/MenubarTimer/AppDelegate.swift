@@ -19,4 +19,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = Updater.shared  // starts Sparkle's daily check
 
     }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        NotchbarBridge.remove()
+    }
 }
