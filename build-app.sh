@@ -4,6 +4,8 @@
 #   ./build-app.sh            build + sign
 #   ./build-app.sh --install  also copy to /Applications and relaunch from there
 #
+# Releases go through scripts/release.sh, which runs this and then notarizes.
+#
 # Signing identity: uses $CODESIGN_IDENTITY if set, otherwise the first
 # "Developer ID Application" certificate in the keychain, otherwise ad-hoc.
 # A real bundle (with a bundle identifier) is required for Launch at Login
@@ -15,12 +17,16 @@ APP_NAME="MenubarTimer"
 APP="build/${APP_NAME}.app"
 INSTALL_DIR="/Applications"
 
-swift build -c release
-BIN="$(swift build -c release --show-bin-path)/${APP_NAME}"
+# Universal, so it runs on Intel Macs too.
+ARCHS=(--arch arm64 --arch x86_64)
+swift build -c release "${ARCHS[@]}"
+BIN_DIR="$(swift build -c release "${ARCHS[@]}" --show-bin-path)"
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/${APP_NAME}"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
+cp "$BIN_DIR/${APP_NAME}" "$APP/Contents/MacOS/${APP_NAME}"
+# Sparkle (auto-updates). ditto keeps the framework's symlinks intact.
+ditto "$BIN_DIR/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
@@ -50,12 +56,22 @@ fi
 
 if [[ -n "$IDENTITY" ]]; then
   echo "Signing with: $IDENTITY"
-  codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
+  # Inside-out, as Sparkle's docs describe for apps outside the sandbox: its helpers, the framework,
+  # then the app. Hardened runtime and a secure timestamp are required for notarization.
+  SPARKLE="$APP/Contents/Frameworks/Sparkle.framework/Versions/B"
+  SIGN=(codesign --force --options runtime --timestamp --sign "$IDENTITY")
+  "${SIGN[@]}" "$SPARKLE/XPCServices/Installer.xpc"
+  "${SIGN[@]}" --preserve-metadata=entitlements "$SPARKLE/XPCServices/Downloader.xpc"
+  "${SIGN[@]}" "$SPARKLE/Autoupdate"
+  "${SIGN[@]}" "$SPARKLE/Updater.app"
+  "${SIGN[@]}" "$APP/Contents/Frameworks/Sparkle.framework"
+  "${SIGN[@]}" "$APP"
+  echo "Signed with Developer ID"
 else
   echo "No Developer ID certificate found; signing ad-hoc"
-  codesign --force --sign - "$APP"
+  codesign --force --deep --sign - "$APP"
 fi
-codesign --verify --strict --verbose=1 "$APP"
+codesign --verify --deep --strict --verbose=1 "$APP"
 
 echo "Built $APP"
 

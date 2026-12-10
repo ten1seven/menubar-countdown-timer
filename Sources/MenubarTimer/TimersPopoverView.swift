@@ -3,6 +3,7 @@ import SwiftUI
 
 struct TimersPopoverView: View {
     @ObservedObject var store: TimerStore
+    @ObservedObject var updater = Updater.shared
     var onQuit: () -> Void
 
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
@@ -33,6 +34,10 @@ struct TimersPopoverView: View {
             }
             .padding(16)
 
+            if let version = updater.availableVersion {
+                updateBanner(version)
+            }
+
             ThemeHairline()
 
             HStack {
@@ -54,6 +59,10 @@ struct TimersPopoverView: View {
                         ))
                     }
                     Divider()
+                    if updater.isAvailable {
+                        Button("Check for Updates…") { updater.checkForUpdates() }
+                            .disabled(!updater.canCheckForUpdates)
+                    }
                     Button("Quit Menubar Timer", action: onQuit)
                 } label: {
                     Image(systemName: "ellipsis.circle")
@@ -81,6 +90,26 @@ struct TimersPopoverView: View {
         for window in NSApp.windows where window.firstResponder is NSTextView {
             window.makeFirstResponder(nil)
         }
+    }
+
+    /// Shown when the daily check found a new version, since Sparkle's own window could open unseen.
+    private func updateBanner(_ version: String) -> some View {
+        Button { updater.checkForUpdates() } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .foregroundStyle(Theme.emphasis)
+                Text("Version \(version) is available")
+                    .font(.system(size: 12, weight: .medium))
+                Spacer()
+                Text("Update…")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
     }
 
     private var emptyState: some View {

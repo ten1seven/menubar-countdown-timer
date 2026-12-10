@@ -16,5 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         statusController = StatusItemController(store: store)
+        _ = Updater.shared  // starts Sparkle's daily check
+
     }
 }

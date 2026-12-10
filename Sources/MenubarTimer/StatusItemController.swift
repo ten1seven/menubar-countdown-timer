@@ -218,6 +218,12 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         }
 
         menu.addItem(.separator())
+        if Updater.shared.isAvailable {
+            let update = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+            update.target = self
+            update.isEnabled = Updater.shared.canCheckForUpdates
+            menu.addItem(update)
+        }
         let quit = NSMenuItem(title: "Quit Menubar Timer", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
@@ -235,6 +241,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     @objc private func toggleLaunchAtLogin() {
         LaunchAtLogin.toggle()
+    }
+
+    @objc private func checkForUpdates() {
+        Updater.shared.checkForUpdates()
     }
 
     @objc private func quit() {

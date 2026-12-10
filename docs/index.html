@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menubar Timer: drag down to start a countdown on your Mac</title>
+<meta name="description" content="A free macOS menu bar countdown timer. Drag the hourglass down to set a timer: the farther you drag, the longer it runs. A ring in the menu bar drains as time passes.">
+<meta property="og:title" content="Menubar Timer">
+<meta property="og:description" content="Drag the hourglass down. Let go. That's a timer. A free countdown timer for your Mac's menu bar.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ten1seven.github.io/menubar-countdown-timer/">
+<meta property="og:image" content="https://ten1seven.github.io/menubar-countdown-timer/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Menubar Timer: drag down, let go, done. A menu bar with a countdown ring and the timer popover.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ten1seven.github.io/menubar-countdown-timer/img/og.png">
+<meta name="theme-color" content="#060608">
+<link rel="icon" href="img/icon.png">
+<style>
+  :root {
+    --bg: #060608;
+    --ink: #f4f6fb;
+    --muted: #a3a9b8;
+    --faint: #6b7080;
+    --line: rgba(255,255,255,.08);
+    --card: rgba(255,255,255,.04);
+    --blue: #4a7ce8;
+    --blue-hi: #8fb8f8;
+    --sys: #0a84ff;
+    --orange: #ff9f0a;
+    --round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+  a { color: inherit; }
+  img { display: block; max-width: 100%; height: auto; }
+
+  .glow {
+    position: absolute; inset: 0 0 auto 0; height: 1400px; z-index: -1; overflow: hidden;
+    background:
+      radial-gradient(1000px 560px at 78% -6%, rgba(74,124,232,.32), transparent 62%),
+      radial-gradient(700px 420px at 4% 20%, rgba(143,184,248,.07), transparent 60%),
+      linear-gradient(#0d0f16, var(--bg) 80%);
+  }
+
+  nav { max-width: 1180px; margin: 0 auto; padding: 22px 28px; display: flex; align-items: center; gap: 12px; }
+  nav .brand { display: flex; align-items: center; gap: 10px; font: 600 17px var(--round); text-decoration: none; }
+  nav .brand img { width: 30px; height: 30px; }
+  nav .spacer { flex: 1; }
+  nav a.link { color: var(--muted); text-decoration: none; font-size: 15px; padding: 6px 10px; }
+  nav a.link:hover { color: var(--ink); }
+
+  .hero { max-width: 1180px; margin: 0 auto; padding: 56px 28px 0; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font: 600 13px var(--round); letter-spacing: .08em; text-transform: uppercase; color: var(--blue-hi);
+    background: rgba(74,124,232,.1); border: 1px solid rgba(74,124,232,.28); padding: 6px 12px; border-radius: 999px;
+  }
+  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sys); box-shadow: 0 0 12px var(--sys); }
+  h1 { font: 800 clamp(46px, 6.2vw, 82px)/.98 var(--round); letter-spacing: -.035em; margin: 22px 0; }
+  h1 .grad { background: linear-gradient(100deg, #fff 5%, var(--blue-hi) 50%, var(--blue) 95%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { font-size: 20px; color: var(--muted); max-width: 520px; margin: 0 0 34px; }
+  .lede strong { color: var(--ink); font-weight: 600; }
+
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; font: 650 17px var(--round); text-decoration: none; color: #fff;
+    background: linear-gradient(180deg, #6f9cf5, var(--blue)); padding: 15px 26px; border-radius: 14px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 0 10px 30px -8px rgba(74,124,232,.8);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgba(255,255,255,.35) inset, 0 16px 40px -8px rgba(74,124,232,.95); }
+  .btn svg { width: 18px; height: 18px; }
+  .btn.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
+  .meta { color: var(--faint); font-size: 14px; }
+  .meta b { color: var(--muted); font-weight: 500; }
+
+  /* ---------- the interactive menu bar demo ---------- */
+  .stage { position: relative; user-select: none; -webkit-user-select: none; touch-action: none; min-height: 560px; }
+  .menubar {
+    position: relative; height: 34px; border-radius: 10px 10px 0 0;
+    background: rgba(26,28,36,.8); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--line); border-bottom: none;
+    display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 14px;
+    font: 500 13.5px var(--sans); color: #e8eaf0;
+  }
+  .menubar .faded { color: #8a8f9c; }
+  .menubar .item {
+    display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 6px; cursor: grab;
+    font-variant-numeric: tabular-nums; transition: background .15s;
+  }
+  .menubar .item:hover, .menubar .item.on { background: rgba(255,255,255,.16); }
+  .menubar .item.urgent { color: var(--orange); }
+  .menubar .item svg { width: 17px; height: 17px; display: block; }
+  .hint {
+    position: absolute; right: 14px; top: -30px; display: flex; align-items: center; gap: 8px;
+    font: 600 13.5px var(--round); color: var(--blue-hi); pointer-events: none; transition: opacity .3s;
+  }
+  .hint svg { width: 16px; height: 16px; animation: nudge 1.6s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateY(6px); } }
+  .dragline { position: absolute; width: 2px; background: linear-gradient(rgba(10,132,255,.2), var(--sys)); border-radius: 1px; pointer-events: none; display: none; }
+  .bubble {
+    position: absolute; pointer-events: none; display: none; transform: translate(-50%, 14px);
+    padding: 10px 16px; border-radius: 14px; text-align: center; white-space: nowrap;
+    background: linear-gradient(#121216, #050507); border: 1px solid rgba(255,255,255,.1);
+    box-shadow: 0 20px 50px -10px rgba(0,0,0,.8), 0 0 60px -20px rgba(10,132,255,.6);
+  }
+  .bubble b { display: block; font: 600 22px var(--sans); font-variant-numeric: tabular-nums; }
+  .bubble span { color: rgba(255,255,255,.6); font-size: 12px; }
+  .bubble.cancel b { color: rgba(255,255,255,.5); font-size: 16px; }
+
+  /* the popover, drawn after the app's TimersPopoverView */
+  .popover {
+    position: relative; margin: 12px 6px 0 auto; width: 340px; max-width: 100%;
+    border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,.12);
+    background: radial-gradient(380px 380px at 100% 0%, var(--glow, rgba(10,132,255,.22)), transparent 70%), linear-gradient(#121214, #050507);
+    box-shadow: 0 40px 80px -20px rgba(0,0,0,.85), 0 0 120px -30px rgba(74,124,232,.45);
+    transition: opacity .3s, transform .3s;
+  }
+  .popover.hidden { opacity: 0; transform: translateY(-8px); pointer-events: none; }
+  .popover .body { padding: 16px; display: grid; gap: 18px; }
+  .panel { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; }
+  .heroT { display: flex; gap: 16px; align-items: center; padding: 16px; }
+  .ring { position: relative; width: 104px; height: 104px; flex: none; cursor: pointer; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 8; }
+  .ring .track { stroke: rgba(255,255,255,.1); }
+  .ring .arc { stroke: var(--accent, var(--sys)); stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke .3s; }
+  .ring .time { position: absolute; inset: 0; display: grid; place-items: center; font: 600 25px var(--sans); font-variant-numeric: tabular-nums; }
+  .ring .time.long { font-size: 19px; }
+  .heroT .title { font: 600 17px var(--sans); }
+  .heroT .title.empty { color: rgba(255,255,255,.4); }
+  .heroT .sub1 { color: rgba(255,255,255,.6); font-size: 12px; margin-top: 5px; }
+  .heroT .sub2 { color: rgba(255,255,255,.4); font-size: 12px; margin-top: 3px; }
+  .tbtns { display: flex; gap: 8px; margin-top: 12px; }
+  .tbtn { font: 500 12px var(--sans); color: rgba(255,255,255,.75); background: rgba(255,255,255,.1); border: 0; border-radius: 8px; padding: 4px 12px; cursor: pointer; }
+  .tbtn:hover { background: rgba(255,255,255,.16); }
+  .label { font: 600 10px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.5); margin-bottom: 8px; }
+  .trow { display: flex; align-items: center; gap: 12px; padding: 9px 14px; font-size: 13px; }
+  .trow + .trow { border-top: 1px solid rgba(255,255,255,.08); }
+  .trow .mini { width: 22px; height: 22px; flex: none; }
+  .trow .mini circle { fill: none; stroke-width: 3; }
+  .trow .t { flex: 1; min-width: 0; }
+  .trow .t b { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trow .t span { color: rgba(255,255,255,.6); font-size: 11px; }
+  .trow .r { font-weight: 500; color: rgba(255,255,255,.75); font-variant-numeric: tabular-nums; }
+  .trow .x { color: rgba(255,255,255,.4); cursor: pointer; border: 0; background: none; font-size: 15px; padding: 0 2px; }
+  .empty-state { text-align: center; padding: 22px 16px; }
+  .empty-state b { display: block; font-size: 15px; margin-top: 12px; }
+  .empty-state span { color: rgba(255,255,255,.6); font-size: 12px; }
+  .empty-state .hg { width: 60px; height: 60px; margin: 0 auto; border-radius: 50%; border: 6px solid rgba(255,255,255,.1); display: grid; place-items: center; color: rgba(255,255,255,.6); }
+  .foot { border-top: 1px solid rgba(255,255,255,.08); padding: 10px 16px; display: flex; justify-content: space-between; color: rgba(255,255,255,.4); font-size: 11px; }
+
+  /* ---------- sections ---------- */
+  section { max-width: 1180px; margin: 0 auto; padding: 110px 28px 0; }
+  .kicker { font: 600 13px var(--round); letter-spacing: .1em; text-transform: uppercase; color: var(--blue-hi); margin: 0 0 12px; }
+  h2 { font: 750 clamp(32px, 4vw, 50px)/1.05 var(--round); letter-spacing: -.025em; margin: 0 0 18px; }
+  .sub { color: var(--muted); font-size: 19px; max-width: 640px; margin: 0; }
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 50px; }
+  .feature {
+    background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.015));
+    border: 1px solid var(--line); border-radius: 20px; padding: 26px 24px 24px; transition: border-color .2s, transform .2s;
+  }
+  .feature:hover { border-color: rgba(74,124,232,.45); transform: translateY(-3px); }
+  .feature .ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 18px; background: rgba(74,124,232,.14); color: var(--blue-hi); }
+  .feature .ico.o { background: rgba(255,159,10,.12); color: var(--orange); }
+  .feature .ico svg { width: 22px; height: 22px; }
+  .feature h3 { font: 680 19px var(--round); margin: 0 0 6px; }
+  .feature p { color: var(--muted); font-size: 15.5px; margin: 0; }
+  kbd { font: 600 13px var(--mono); background: rgba(255,255,255,.08); border: 1px solid var(--line); border-bottom-width: 2px; padding: 1px 6px; border-radius: 5px; }
+
+  /* step scale */
+  .scale { margin-top: 50px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+  .scale div { padding: 22px 20px; border-right: 1px solid var(--line); background: var(--card); }
+  .scale div:last-child { border-right: none; }
+  .scale b { display: block; font: 800 30px/1 var(--round); letter-spacing: -.02em; color: var(--blue-hi); }
+  .scale span { color: var(--muted); font-size: 14px; }
+  .scale-note { color: var(--faint); font-size: 14px; margin-top: 16px; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+  .list { list-style: none; padding: 0; margin: 28px 0 0; }
+  .list li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 16px; }
+  .list li:last-child { border-bottom: none; }
+  .list li strong { color: var(--ink); font-weight: 600; }
+  .list li .k { flex: none; width: 22px; color: var(--blue-hi); font-family: var(--mono); }
+
+  /* finish card, drawn after FinishPanel */
+  .finish {
+    width: 360px; max-width: 100%; margin: 0 auto; border-radius: 22px; padding: 26px 24px 22px; text-align: center;
+    background: radial-gradient(420px 300px at 100% 0%, rgba(10,132,255,.25), transparent 70%), linear-gradient(#121214, #050507);
+    border: 1px solid rgba(255,255,255,.12); box-shadow: 0 50px 100px -30px rgba(0,0,0,.9), 0 0 140px -40px rgba(74,124,232,.5);
+  }
+  .finish .bell { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; background: rgba(10,132,255,.18); color: var(--sys); display: grid; place-items: center; animation: ring 2.4s ease-in-out infinite; }
+  .finish .bell svg { width: 26px; height: 26px; }
+  @keyframes ring { 0%, 60%, 100% { transform: rotate(0); } 64% { transform: rotate(14deg); } 70% { transform: rotate(-12deg); } 76% { transform: rotate(8deg); } 82% { transform: rotate(-4deg); } }
+  .finish .lbl { font: 600 10px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+  .finish h4 { font: 600 22px var(--sans); margin: 6px 0 4px; }
+  .finish .ago { color: rgba(255,255,255,.6); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .finish .row { display: flex; gap: 8px; justify-content: center; margin-top: 18px; }
+  .finish .row + .row { margin-top: 8px; }
+  .finish .fb { font: 500 12px var(--sans); color: rgba(255,255,255,.75); background: rgba(255,255,255,.1); border-radius: 8px; padding: 6px 12px; }
+  .finish .fb.p { background: var(--sys); color: #fff; font-weight: 600; }
+
+  .final { margin: 130px auto 0; max-width: 1180px; padding: 0 28px; }
+  .final .card {
+    text-align: center; border-radius: 28px; padding: 80px 28px; border: 1px solid rgba(74,124,232,.28);
+    background: radial-gradient(700px 300px at 50% 0%, rgba(74,124,232,.26), transparent 70%), linear-gradient(180deg, #10131c, #08090d);
+  }
+  .final img.icon { width: 112px; height: 112px; margin: 0 auto 22px; filter: drop-shadow(0 20px 40px rgba(0,0,0,.6)); }
+  .final .sub { margin: 0 auto 32px; }
+  .final .cta { justify-content: center; }
+  .steps { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 28px; margin-top: 30px; color: var(--muted); font-size: 15px; }
+  .steps b { color: var(--blue-hi); font-family: var(--round); margin-right: 6px; }
+
+  footer { max-width: 1180px; margin: 0 auto; padding: 50px 28px 60px; color: var(--faint); font-size: 13.5px; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+  footer a { color: var(--muted); }
+
+  .reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  @media (max-width: 920px) {
+    .hero, .split { grid-template-columns: 1fr; }
+    .features { grid-template-columns: 1fr 1fr; }
+    .scale { grid-template-columns: repeat(3, 1fr); }
+    .scale div:nth-child(3) { border-right: none; }
+    .scale div:nth-child(n+4) { border-top: 1px solid var(--line); }
+  }
+  @media (max-width: 600px) {
+    .features, .scale { grid-template-columns: 1fr; }
+    .scale div { border-right: none; border-top: 1px solid var(--line); }
+    .scale div:first-child { border-top: none; }
+    .menubar .faded.opt { display: none; }
+    nav a.link { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before { animation: none !important; transition: none !important; }
+    .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="glow" aria-hidden="true"></div>
+
+<nav>
+  <a class="brand" href="#"><img src="img/icon.png" alt="">Menubar Timer</a>
+  <span class="spacer"></span>
+  <a class="link" href="#features">Features</a>
+  <a class="link" href="#finish">When it ends</a>
+  <a class="link" href="https://github.com/ten1seven/menubar-countdown-timer">GitHub</a>
+</nav>
+
+<header class="hero">
+  <div>
+    <span class="eyebrow"><span class="dot"></span>Free for macOS</span>
+    <h1>Drag down. <span class="grad">Let go. That's a timer.</span></h1>
+    <p class="lede">Menubar Timer is a countdown that lives in your Mac's menu bar.
+      <strong>Drag the hourglass down to set how long,</strong> release to start, and watch a little ring
+      drain as the time runs out. No windows, no typing numbers.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/ten1seven/menubar-countdown-timer/releases/latest/download/MenubarTimer.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+        Download for Mac
+      </a>
+      <span class="meta"><b class="version">Version 1.0.0</b> · macOS 14 or later · Apple silicon &amp; Intel</span>
+    </div>
+  </div>
+
+  <div class="stage" id="stage" aria-label="Try it: drag the hourglass in this pretend menu bar down to set a timer">
+    <div class="menubar">
+      <span class="faded opt">Wi‑Fi</span>
+      <span class="item" id="item" role="button" tabindex="0" aria-label="Menubar Timer. Drag down to set a timer, or click to show timers"><svg id="glyph" viewBox="0 0 20 20" aria-hidden="true"></svg><span id="bar-time"></span></span>
+      <span class="faded" id="clock">Tue 9:41 AM</span>
+    </div>
+    <div class="hint" id="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v14m0 0-5-5m5 5 5-5"/></svg>Try it: drag the hourglass down</div>
+    <div class="dragline" id="dragline"></div>
+    <div class="bubble" id="bubble"><b id="b-dur">5 min</b><span id="b-end">Ends 9:46 AM</span></div>
+
+    <div class="popover hidden" id="popover" aria-live="polite">
+      <div class="body" id="pop-body"></div>
+      <div class="foot"><span>Hold ⌥ while dragging for finer steps</span><span>⋯</span></div>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <p class="kicker reveal">Gesture first</p>
+  <h2 class="reveal">The quickest timer on your Mac.</h2>
+  <p class="sub reveal">Tea, a meeting, a pomodoro, the laundry. One drag from the menu bar sets it, and it stays out of your way until it's time.</p>
+
+  <div class="features">
+    <div class="feature reveal">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v15m0 0-5-5m5 5 5-5M6 21h12"/></svg></div>
+      <h3>Drag to set</h3>
+      <p>The farther you drag, the longer the timer. A bubble follows the pointer with the length and the time it'll go off.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 8 8"/></svg></div>
+      <h3>A ring that drains</h3>
+      <p>While a timer runs, the menu bar shows a ring emptying as time passes, plus the time left. Turn the numbers off for just the ring.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4M10 2h4"/></svg></div>
+      <h3>Orange for the last minute</h3>
+      <p>The ring and the countdown turn orange when there's a minute left, so a glance tells you it's almost time.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1"/><rect x="3" y="11" width="18" height="4" rx="1"/><rect x="3" y="17" width="12" height="3" rx="1"/></svg></div>
+      <h3>As many as you need</h3>
+      <p>Run several at once. The soonest one leads, with <code>+2</code> in the menu bar when more are waiting. Name, pause or cancel any of them.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></div>
+      <h3>Pause and resume</h3>
+      <p>Click the big ring to pause, click again to pick up where you left off. Timers survive quitting and restarting the app, too.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></div>
+      <h3>Quietly up to date</h3>
+      <p>Signed and notarized by Apple, launches at login if you like, and updates itself when there's a new version.</p>
+    </div>
+  </div>
+</section>
+
+<section id="scale">
+  <p class="kicker reveal">Fine when it's short, fast when it's long</p>
+  <h2 class="reveal">Steps that grow as you drag.</h2>
+  <p class="sub reveal">Short timers get minute-by-minute precision. Longer ones take bigger steps, so a whole day is still only a short drag away.</p>
+  <div class="scale reveal">
+    <div><b>1 min</b><span>steps up to 1 hour</span></div>
+    <div><b>5 min</b><span>steps to 2 hours</span></div>
+    <div><b>15 min</b><span>steps to 3 hours</span></div>
+    <div><b>30 min</b><span>steps to 12 hours</span></div>
+    <div><b>1 hr</b><span>steps to 24 hours</span></div>
+  </div>
+  <p class="scale-note reveal">Hold <kbd>⌥</kbd> for 1 minute steps past the hour. Press <kbd>esc</kbd>, or drag back up to the menu bar, to cancel.</p>
+</section>
+
+<section id="finish">
+  <div class="split">
+    <div>
+      <p class="kicker reveal">Time's up</p>
+      <h2 class="reveal">Hard to miss, easy to dismiss.</h2>
+      <p class="sub reveal">When a timer ends you hear a sound and a card appears in the middle of the screen. It doesn't steal your keyboard, so you won't type into it by accident.</p>
+      <ul class="list reveal">
+        <li><span class="k">↻</span><span><strong>Repeat</strong> starts the same timer again, title and all.</span></li>
+        <li><span class="k">+</span><span><strong>Snooze</strong> for 1, 5 or 15 more minutes.</span></li>
+        <li><span class="k">⏱</span><span><strong>Counts up</strong> how long ago it ended, in case you stepped away.</span></li>
+      </ul>
+    </div>
+    <div class="finish reveal" aria-label="Example finish card for a timer called Tea">
+      <div class="bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+      <div class="lbl">Time's up</div>
+      <h4>Tea</h4>
+      <div class="ago" id="ago">Ended just now · 4 min timer</div>
+      <div class="row"><span class="fb">Repeat</span><span class="fb p">Done</span></div>
+      <div class="row"><span class="fb">+1 min</span><span class="fb">+5 min</span><span class="fb">+15 min</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="final">
+  <div class="card reveal">
+    <img class="icon" src="img/icon.png" alt="">
+    <h2>Start your first timer.</h2>
+    <p class="sub">Free and open source, signed and notarized by Apple, and it keeps itself up to date.</p>
+    <div class="cta">
+      <a class="btn" href="https://github.com/ten1seven/menubar-countdown-timer/releases/latest/download/MenubarTimer.zip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+        Download for Mac
+      </a>
+      <a class="btn ghost" href="https://github.com/ten1seven/menubar-countdown-timer/releases">Release notes</a>
+    </div>
+    <div class="steps"><span><b>1</b>Unzip</span><span><b>2</b>Drag to Applications</span><span><b>3</b>Drag the hourglass down</span></div>
+  </div>
+</div>
+
+<footer>
+  <span>Menubar Timer · <span class="version">Version 1.0.0</span> · Made in Colorado.</span>
+  <a href="https://github.com/ten1seven/menubar-countdown-timer">Source on GitHub</a>
+</footer>
+
+<script>
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+// ---------- DurationScale.swift, ported ----------
+const DEAD = 8, PPS = 8;
+const NORMAL = [[60, 3600], [300, 7200], [900, 10800], [1800, 43200], [3600, 86400]];
+const FINE = [[60, 10800], [300, 86400]];
+function duration(d, fine) {
+  if (d <= DEAD) return 0;
+  let rem = d - DEAD, total = 0;
+  for (const [step, until] of fine ? FINE : NORMAL) {
+    const pts = (until - total) / step * PPS;
+    if (rem >= pts) { total = until; rem -= pts; }
+    else return total + (Math.floor(rem / PPS) + 1) * step;
+  }
+  return total;
+}
+
+// ---------- Formatting.swift, roughly ----------
+const fmtDur = s => {
+  const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60);
+  return h ? (m ? `${h} hr ${m} min` : `${h} hr`) : `${m} min`;
+};
+const fmtCount = s => {
+  s = Math.max(0, Math.ceil(s));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60, p = n => String(n).padStart(2, '0');
+  return h ? `${h}:${p(m)}:${p(sec)}` : `${m}:${p(sec)}`;
+};
+const fmtClock = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+// ---------- state ----------
+// Demo timers run 30× faster than real ones, so a drag shows the ring move.
+const SPEED = 30;
+let timers = [];       // { id, title, duration, end (ms, real), pausedLeft }
+let nextId = 1;
+const TITLES = ['Tea', 'Stand-up', 'Pasta', 'Focus block', 'Laundry', 'Break'];
+const left = t => t.pausedLeft ?? (t.end - Date.now()) / 1000 * SPEED;
+const sorted = () => [...timers].sort((a, b) => left(a) - left(b));
+
+// ---------- menu bar glyph: hourglass when idle, a draining ring when running ----------
+const HOURGLASS = '<path fill="currentColor" d="M5 2.5h10a1 1 0 0 1 0 2h-.6c-.3 2.4-1.6 4-3 5.5 1.4 1.5 2.7 3.1 3 5.5h.6a1 1 0 0 1 0 2H5a1 1 0 0 1 0-2h.6c.3-2.4 1.6-4 3-5.5-1.4-1.5-2.7-3.1-3-5.5H5a1 1 0 0 1 0-2zm2.6 2c.3 1.7 1.3 3 2.4 4.1 1.1-1.1 2.1-2.4 2.4-4.1zM7.6 15.5h4.8c-.3-1.5-1.2-2.6-2.4-3.8-1.2 1.2-2.1 2.3-2.4 3.8z"/>';
+function drawBar() {
+  const first = sorted()[0];
+  const glyph = $('glyph'), item = $('item');
+  if (!first) {
+    glyph.innerHTML = HOURGLASS; $('bar-time').textContent = ''; item.classList.remove('urgent'); return;
+  }
+  const l = left(first), frac = Math.max(0, l / first.duration);
+  const r = 7, c = 2 * Math.PI * r;
+  glyph.innerHTML = `<circle cx="10" cy="10" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="2"/>` +
+    `<circle cx="10" cy="10" r="${r}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - frac)}" transform="rotate(-90 10 10)" opacity="${first.pausedLeft != null ? .55 : 1}"/>`;
+  const more = timers.length > 1 ? ` +${timers.length - 1}` : '';
+  $('bar-time').textContent = fmtCount(l) + more;
+  item.classList.toggle('urgent', l <= 60 && first.pausedLeft == null);
+}
+
+// ---------- popover ----------
+let popOpen = false;
+function ringSVG(frac, color) {
+  const r = 48, c = 2 * Math.PI * r;
+  return `<svg viewBox="0 0 104 104"><circle class="track" cx="52" cy="52" r="${r}"/><circle class="arc" cx="52" cy="52" r="${r}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - frac)}" style="stroke:${color}"/></svg>`;
+}
+function accent(t) { return t.pausedLeft != null ? 'rgba(255,255,255,.4)' : left(t) <= 60 ? 'var(--orange)' : 'var(--sys)'; }
+function drawPopover() {
+  const pop = $('popover');
+  pop.classList.toggle('hidden', !popOpen);
+  if (!popOpen) return;
+  const list = sorted();
+  const body = $('pop-body');
+  if (!list.length) {
+    pop.style.setProperty('--glow', 'rgba(10,132,255,.22)');
+    body.innerHTML = `<div class="panel empty-state"><div class="hg"><svg viewBox="0 0 20 20" width="22" height="22">${HOURGLASS}</svg></div><b>No timers running</b><span>Drag the hourglass in the menu bar down to start one.</span></div>`;
+    return;
+  }
+  const [t, ...others] = list, l = left(t), paused = t.pausedLeft != null;
+  pop.style.setProperty('--glow', paused ? 'rgba(255,255,255,.08)' : l <= 60 ? 'rgba(255,159,10,.22)' : 'rgba(10,132,255,.22)');
+  const end = new Date(Date.now() + l * 1000);
+  let html = `<div class="panel heroT"><div class="ring" data-act="pause" data-id="${t.id}" title="${paused ? 'Click to resume' : 'Click to pause'}">${ringSVG(l / t.duration, accent(t))}<div class="time${l >= 3600 ? ' long' : ''}">${fmtCount(l)}</div></div>
+    <div><div class="title">${t.title}</div>
+    <div class="sub1">${paused ? 'Paused' : 'Ends ' + fmtClock(end)}</div>
+    <div class="sub2">${fmtDur(t.duration)} timer</div>
+    <div class="tbtns"><button class="tbtn" data-act="pause" data-id="${t.id}">${paused ? 'Resume' : 'Pause'}</button><button class="tbtn" data-act="cancel" data-id="${t.id}">Cancel</button></div></div></div>`;
+  if (others.length) {
+    html += `<div><div class="label">Up next</div><div class="panel" style="border-radius:14px">` + others.map(o => {
+      const ol = left(o), c = 2 * Math.PI * 9.5;
+      return `<div class="trow"><svg class="mini" viewBox="0 0 22 22" style="transform:rotate(-90deg)"><circle cx="11" cy="11" r="9.5" stroke="rgba(255,255,255,.1)"/><circle cx="11" cy="11" r="9.5" stroke="${accent(o)}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - ol / o.duration)}"/></svg>
+        <div class="t"><b>${o.title}</b><span>${o.pausedLeft != null ? 'Paused' : 'Ends ' + fmtClock(new Date(Date.now() + ol * 1000))}</span></div>
+        <span class="r">${fmtCount(ol)}</span><button class="x" data-act="cancel" data-id="${o.id}" aria-label="Cancel timer">✕</button></div>`;
+    }).join('') + `</div></div>`;
+  }
+  body.innerHTML = html;
+}
+$('popover').addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const t = timers.find(x => x.id === +el.dataset.id); if (!t) return;
+  if (el.dataset.act === 'cancel') timers = timers.filter(x => x !== t);
+  else if (t.pausedLeft != null) { t.end = Date.now() + t.pausedLeft / SPEED * 1000; t.pausedLeft = null; }
+  else t.pausedLeft = left(t);
+  render();
+});
+
+function render() { drawBar(); drawPopover(); }
+setInterval(() => {
+  const done = timers.filter(t => t.pausedLeft == null && left(t) <= 0);
+  if (done.length) timers = timers.filter(t => !done.includes(t));
+  render();
+}, reduce ? 1000 : 250);
+
+// ---------- the drag ----------
+const stage = $('stage'), item = $('item'), line = $('dragline'), bubble = $('bubble');
+let drag = null;
+function stagePoint(e) { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+item.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  item.setPointerCapture(e.pointerId);
+  const r = item.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  drag = { x0: r.left + r.width / 2 - s.left, y0: r.bottom - s.top, moved: false, alt: e.altKey };
+  item.classList.add('on');
+});
+item.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const p = stagePoint(e), dist = p.y - drag.y0;
+  if (dist > 3) drag.moved = true;
+  if (!drag.moved) return;
+  $('hint').style.opacity = 0;
+  popOpen = false; drawPopover();
+  const secs = duration(dist, e.altKey);
+  drag.secs = secs;
+  line.style.display = 'block';
+  line.style.left = drag.x0 - 1 + 'px'; line.style.top = drag.y0 + 'px'; line.style.height = Math.max(0, dist) + 'px';
+  bubble.style.display = 'block';
+  bubble.style.left = Math.min(Math.max(p.x, 90), stage.clientWidth - 90) + 'px';
+  bubble.style.top = Math.max(p.y, drag.y0) + 'px';
+  bubble.classList.toggle('cancel', !secs);
+  $('b-dur').textContent = secs ? fmtDur(secs) : 'Release to cancel';
+  $('b-end').textContent = secs ? 'Ends ' + fmtClock(new Date(Date.now() + secs * 1000)) : '';
+});
+function endDrag(cancel) {
+  if (!drag) return;
+  item.classList.remove('on');
+  line.style.display = bubble.style.display = 'none';
+  if (drag.moved) $('hint').style.opacity = 0;
+  if (!drag.moved) popOpen = !popOpen;
+  else if (!cancel && drag.secs) {
+    timers.push({ id: nextId++, title: TITLES[(nextId - 1) % TITLES.length], duration: drag.secs, end: Date.now() + drag.secs / SPEED * 1000, pausedLeft: null });
+    popOpen = true;
+  }
+  drag = null;
+  render();
+}
+item.addEventListener('pointerup', () => endDrag(false));
+item.addEventListener('pointercancel', () => endDrag(true));
+addEventListener('keydown', e => { if (e.key === 'Escape') endDrag(true); });
+item.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); popOpen = !popOpen; render(); }
+  if (e.key === 'ArrowDown') { e.preventDefault(); timers.push({ id: nextId++, title: TITLES[(nextId - 1) % TITLES.length], duration: 300, end: Date.now() + 300 / SPEED * 1000, pausedLeft: null }); popOpen = true; render(); }
+});
+document.addEventListener('pointerdown', e => { if (popOpen && !stage.contains(e.target)) { popOpen = false; render(); } });
+
+// The menu bar clock.
+const tickClock = () => $('clock').textContent = new Date().toLocaleDateString([], { weekday: 'short' }) + ' ' + fmtClock(new Date());
+tickClock(); setInterval(tickClock, 15000);
+
+// Start with one timer running so the ring and popover show what they look like.
+timers.push({ id: nextId++, title: 'Tea', duration: 240, end: Date.now() + 180 / SPEED * 1000, pausedLeft: null });
+nextId = 2;
+popOpen = true;
+render();
+
+// The finish card counts up.
+(() => {
+  let s = 0;
+  if (reduce) return;
+  setInterval(() => { s += 1; $('ago').textContent = (s < 60 ? `Ended ${s} sec ago` : `Ended ${Math.floor(s / 60)} min ago`) + ' · 4 min timer'; }, 1000);
+})();
+
+// Reveal on scroll.
+(() => {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+})();
+
+// Show the newest version from the appcast. no-cache: Pages lets browsers reuse it for 10 minutes.
+fetch('appcast.xml', { cache: 'no-cache' }).then(r => r.text()).then(t => {
+  const v = new DOMParser().parseFromString(t, 'application/xml').getElementsByTagName('sparkle:shortVersionString')[0];
+  if (v) document.querySelectorAll('.version').forEach(el => el.textContent = 'Version ' + v.textContent);
+}).catch(() => {});
+</script>
+</body>
+</html>
