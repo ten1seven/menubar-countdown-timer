@@ -2,5 +2,23 @@
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
     <title>Menubar Timer Updates</title>
+    <item>
+      <title>Version 1.0.0</title>
+      <sparkle:version>1</sparkle:version>
+      <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <pubDate>Wed, 09 Dec 2026 18:55:00 -0700</pubDate>
+      <description><![CDATA[
+        <ul>
+          <li><strong>The first public release.</strong> Drag the hourglass down to set a timer, a draining ring in the menu bar, several timers at once, pause and resume, and a finish card with Repeat and snoozes.</li>
+          <li><strong>Updates itself.</strong> From now on new versions arrive through this updater.</li>
+        </ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/ten1seven/menubar-countdown-timer/releases/download/v1.0.0/MenubarTimer.zip"
+        sparkle:edSignature="ptn08bqq/cxvrjak89FwafGxSjJji5CncRCGUZlc4q3PGdj9aLzeV6moODJDWotTaUBSxPwsC2V2QsOYqsrhBw=="
+        length="2541191"
+        type="application/octet-stream"/>
+    </item>
   </channel>
 </rss>
