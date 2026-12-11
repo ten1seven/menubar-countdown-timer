@@ -15,6 +15,17 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private var cancellables = Set<AnyCancellable>()
     private var outsideClickMonitor: Any?
     private var deactivationObserver: NSObjectProtocol?
+    /// An invisible 1pt window for the popover to hang from when it's opened by URL.
+    private lazy var detachedAnchor: NSPanel = {
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.ignoresMouseEvents = true
+        panel.level = .statusBar
+        panel.contentView = NSView()
+        return panel
+    }()
 
     init(store: TimerStore) {
         self.store = store
@@ -154,12 +165,28 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     private func showPopover() {
         guard let button = statusItem.button else { return }
+        showPopover(from: button)
+    }
+
+    /// Shows the popover without the status item, which macOS may not have drawn at all (it drops
+    /// items that don't fit beside the notch): top centre of the screen the mouse is on, just
+    /// below the menu bar.
+    func showPopoverDetached() {
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main,
+              let anchor = detachedAnchor.contentView else { return }
+        detachedAnchor.setFrame(NSRect(x: screen.frame.midX, y: screen.visibleFrame.maxY - 1, width: 1, height: 1), display: false)
+        detachedAnchor.orderFrontRegardless()
+        showPopover(from: anchor)
+    }
+
+    private func showPopover(from anchor: NSView) {
         let view = TimersPopoverView(store: store) {
             NSApp.terminate(nil)
         }
         popover.contentViewController = NSHostingController(rootView: view)
         NSApp.activate(ignoringOtherApps: true)
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
         startWatchingForDismissal()
     }
 
@@ -194,6 +221,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     func popoverDidClose(_ notification: Notification) {
         stopWatchingForDismissal()
+        detachedAnchor.orderOut(nil)
     }
 
     // MARK: - Context menu

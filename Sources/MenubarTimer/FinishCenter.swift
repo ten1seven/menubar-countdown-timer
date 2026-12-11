@@ -11,8 +11,11 @@ final class FinishCenter: ObservableObject {
 
     private lazy var panel = FinishPanel(center: self)
 
-    func timerFinished(_ timer: CountdownTimer) {
+    /// `announcedElsewhere` is true when Notchbar is showing the time's-up moment in the notch:
+    /// the sound still plays, and the panel stays away.
+    func timerFinished(_ timer: CountdownTimer, announcedElsewhere: Bool = false) {
         NSSound(named: "Glass")?.play()
+        guard !announcedElsewhere else { return }
         finished.append(timer)
         panel.show()
     }
