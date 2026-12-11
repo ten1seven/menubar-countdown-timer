@@ -35,7 +35,10 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         guard let button = statusItem.button else { return }
         button.image = MenuBarIcon.idle
         button.imagePosition = .imageLeading
-        button.toolTip = "Click for timers · Drag down to start one"
+        // No toolTip: the menu bar is drawn out of process, so AppKit tracks the tooltip against
+        // the button's local window rather than where the item is drawn, and it pops up (and
+        // sticks) in the middle of the screen. The popover's empty state carries the hint.
+        button.setAccessibilityHelp("Click for timers. Drag down to start one.")
 
         log.debug("button bounds at init: \(button.bounds.width)x\(button.bounds.height)")
         let capture = DragCaptureView(frame: button.bounds)
